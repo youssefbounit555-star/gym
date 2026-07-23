@@ -1,0 +1,127 @@
+{% extends "core/base.html" %}
+{% block title %}Nutrition{% endblock %}
+{% block page_title %}<span data-i18n="nutrition_title">التغذية</span>{% endblock %}
+{% block content %}
+  <section class="ios-grid two">
+    <article class="ios-card">
+      <h3 data-i18n="add_meal">إضافة وجبة</h3>
+      <form method="post" class="ios-form" id="meal-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        {{ item_formset.management_form }}
+        <div class="meal-items-editor">
+          {% for item_form in item_formset %}
+            <fieldset class="meal-item-row">
+              <legend><span data-i18n="ingredient">مكوّن</span> {{ forloop.counter }}</legend>
+              {{ item_form.id }}
+              {{ item_form.non_field_errors }}
+              <p>{{ item_form.food.label_tag }}{{ item_form.food }}{{ item_form.food.errors }}</p>
+              <p>{{ item_form.quantity.label_tag }}{{ item_form.quantity }}{{ item_form.quantity.errors }}</p>
+              <p>{{ item_form.unit.label_tag }}{{ item_form.unit }}{{ item_form.unit.errors }}</p>
+            </fieldset>
+          {% endfor %}
+        </div>
+        <button class="ios-button primary full" type="submit"><i data-lucide="plus"></i><span data-i18n="add">إضافة</span></button>
+      </form>
+    </article>
+    <article class="ios-card scanner-preview">
+      <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80" alt="food">
+      <div>
+        <span class="pill">AI Food Scanner</span>
+        <h3 data-i18n="meal_scan_page">صفحة تصوير وتحليل الوجبة</h3>
+        <p class="muted" data-i18n="meal_scan_details">السعرات، البروتين، الكارب، الدهون، السكر، الألياف، الصوديوم، ونسبة الدقة.</p>
+        <a class="ios-button" href="{% url 'food_scanner' %}" data-i18n="open_page">فتح الصفحة</a>
+      </div>
+    </article>
+  </section>
+
+  <section class="ios-grid two">
+    <article class="ios-card">
+      <h3 data-i18n="meal_log">سجل الوجبات</h3>
+      <div class="list-stack">
+        {% for meal in meals %}
+          <span>
+            <b>{{ meal.date }}</b>
+            {{ meal.name }}
+            <span>
+              {% for item in meal.items.all %}<small><span {% if item.food %}data-ar="{{ item.food.name }}" data-en="{{ item.food.name_en|default:item.food.name }}" data-fr="{{ item.food.name_fr|default:item.food.name }}"{% endif %}>{{ item.name }}</span>: {{ item.quantity }} <span data-unit-value="{{ item.unit }}">{{ item.get_unit_display }}</span></small>{% endfor %}
+            </span>
+            <strong>{{ meal.calories }} kcal · {{ meal.protein }}g protein</strong>
+            <form method="post" action="{% url 'delete_meal' meal.id %}" class="inline-form" onsubmit="return confirm(window.fitforgeTranslate?.('delete_meal_confirm') || 'حذف هذه الوجبة؟')">
+              {% csrf_token %}
+              <button class="icon-danger" type="submit" aria-label="حذف الوجبة"><i data-lucide="trash-2"></i></button>
+            </form>
+          </span>
+        {% empty %}
+          <p class="muted" data-i18n="no_meals">لا توجد وجبات بعد.</p>
+        {% endfor %}
+      </div>
+    </article>
+    <article class="ios-card">
+      <h3 data-i18n="food_database">قاعدة بيانات الأطعمة</h3>
+      <p class="muted hint-text" data-i18n="food_click_hint">💡 اضغط على طعام لتعبئة بياناته في نموذج الإضافة تلقائياً.</p>
+      <div class="list-stack food-list">
+        {% for food in foods_page %}
+          <span class="food-item" data-food-id="{{ food.id }}">
+            <b data-ar="{{ food.name }}" data-en="{{ food.name_en|default:food.name }}" data-fr="{{ food.name_fr|default:food.name }}">{{ food.name }}</b>
+            <span>Protein {{ food.protein }}g</span>
+            <strong>{{ food.calories }} kcal</strong>
+            <button class="ios-button mini" type="button">＋</button>
+          </span>
+        {% empty %}
+          <p class="muted" data-i18n="no_foods">لا توجد أطعمة بعد.</p>
+        {% endfor %}
+      </div>
+      {% if foods_page.has_other_pages %}
+        <div class="pagination">
+          {% if foods_page.has_previous %}
+            <a class="ios-button mini" href="?foods_page={{ foods_page.previous_page_number }}">السابق</a>
+          {% endif %}
+          <span><span data-i18n="page">صفحة</span> {{ foods_page.number }} / {{ foods_page.paginator.num_pages }}</span>
+          {% if foods_page.has_next %}
+            <a class="ios-button mini" href="?foods_page={{ foods_page.next_page_number }}">التالي</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </article>
+  </section>
+  {{ food_catalog|json_script:"food-catalog-data" }}
+{% endblock %}
+
+{% block extra_js %}
+  <script>
+    const foodCatalog = JSON.parse(document.getElementById("food-catalog-data")?.textContent || "[]");
+    const localizeFoodChoices = () => {
+      const language = window.fitforgeLanguage || "ar";
+      document.querySelectorAll("select[name$='-food'] option[value]").forEach((option) => {
+        const food = foodCatalog.find((item) => String(item.id) === option.value);
+        if (food) option.textContent = language === "en" ? (food.name_en || food.name) : language === "fr" ? (food.name_fr || food.name) : food.name;
+      });
+    };
+    localizeFoodChoices();
+    document.addEventListener("fitforge:languagechange", localizeFoodChoices);
+    // اختيار طعام يضيفه إلى أول سطر مكونات فارغ.
+    document.querySelectorAll(".food-item").forEach((item) => {
+      item.addEventListener("click", async () => {
+        const foodId = item.dataset.foodId;
+        try {
+          const res = await fetch(`/api/food/${foodId}/`);
+          if (!res.ok) return;
+          const data = await res.json();
+          const form = document.getElementById("meal-form");
+          if (!form) return;
+          const selectors = [...form.querySelectorAll("select[name$='-food']")];
+          const target = selectors.find((select) => !select.value) || selectors.at(-1);
+          if (!target) return;
+          target.value = String(data.id);
+          target.dispatchEvent(new Event("change"));
+          if (!form.querySelector("[name=name]").value) form.querySelector("[name=name]").value = data.name;
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+          target.focus();
+        } catch (e) {
+          console.error(e);
+        }
+      });
+    });
+  </script>
+{% endblock %}

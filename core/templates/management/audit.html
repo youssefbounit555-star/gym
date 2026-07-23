@@ -1,0 +1,7 @@
+{% extends "management/base.html" %}
+{% block title %}سجل العمليات · إدارة FitForge{% endblock %}
+{% block page_title %}سجل العمليات الإدارية{% endblock %}
+{% block content %}
+  <form method="get" class="management-filters"><label><i data-lucide="search"></i><input name="q" value="{{ query }}" placeholder="المدير، العملية، الهدف أو السبب"></label><button class="ios-button primary">بحث</button></form>
+  <section class="management-table-wrap"><table class="management-table"><thead><tr><th>التاريخ</th><th>المدير</th><th>العملية</th><th>الهدف</th><th>السبب</th><th>IP</th></tr></thead><tbody>{% for item in items %}<tr><td>{{ item.created_at|date:"d/m/Y H:i:s" }}</td><td><b>{{ item.actor.username|default:"system" }}</b></td><td><code>{{ item.action }}</code></td><td>{{ item.target_type }} · {{ item.target_label }}</td><td>{{ item.reason }}</td><td>{{ item.ip_address|default:"--" }}</td></tr>{% empty %}<tr><td colspan="6">لا توجد عمليات مسجلة.</td></tr>{% endfor %}</tbody></table></section>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "management/base.html" %}
+{% block title %}الرئيسية · إدارة FitForge{% endblock %}
+{% block page_title %}الرئيسية{% endblock %}
+{% block content %}
+  <section class="management-metrics">
+    <article><span><i data-lucide="activity"></i>نشطون آخر 7 أيام</span><strong>{{ active_users }}</strong><small>{{ new_users }} مستخدمًا جديدًا هذا الشهر</small></article>
+    <article><span><i data-lucide="dumbbell"></i>تمارين اليوم</span><strong>{{ workouts_today }}</strong><small>{{ meals_today }} وجبة مسجلة</small></article>
+    <article><span><i data-lucide="brain-circuit"></i>طلبات AI اليوم</span><strong>{{ ai_success }}</strong><small class="{% if ai_failed %}danger-text{% endif %}">{{ ai_failed }} فاشلة</small></article>
+    <article><span><i data-lucide="credit-card"></i>اشتراكات مدفوعة</span><strong>{{ pro_subscriptions }}</strong><small>{{ moderation_queue }} عناصر رقابة</small></article>
+  </section>
+
+  {% if search_results %}
+    <section class="management-search-results">
+      <div class="management-section-title"><div><span class="mini-label">نتائج البحث</span><h2>“{{ query }}”</h2></div></div>
+      <div class="management-result-grid">
+        <article><h3>المستخدمون</h3>{% for item in search_results.users %}<a href="{% url 'management:users' %}?q={{ item.username }}"><b>{{ item.username }}</b><span>{{ item.email }}</span></a>{% empty %}<p>لا نتائج</p>{% endfor %}</article>
+        <article><h3>التمارين</h3>{% for item in search_results.exercises %}<a href="{% url 'management:exercises' %}?q={{ item.name }}"><b data-ar="{{ item.name_ar|default:item.name }}" data-en="{{ item.name }}" data-fr="{{ item.name_fr|default:item.name }}">{{ item.name_ar|default:item.name }}</b><span>{{ item.equipment }}</span></a>{% empty %}<p>لا نتائج</p>{% endfor %}</article>
+        <article><h3>الأطعمة</h3>{% for item in search_results.foods %}<a href="{% url 'management:foods' %}?q={{ item.name }}"><b data-ar="{{ item.name }}" data-en="{{ item.name_en|default:item.name }}" data-fr="{{ item.name_fr|default:item.name }}">{{ item.name }}</b><span>{{ item.calories }} kcal</span></a>{% empty %}<p>لا نتائج</p>{% endfor %}</article>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="management-dashboard-grid">
+    <article class="management-panel activity-panel">
+      <div class="management-section-title"><div><span class="mini-label">آخر 30 يومًا</span><h2>نشاط المنصة</h2></div><span class="chart-legend"><i></i>تمارين ووجبات</span></div>
+      <div class="activity-chart" aria-label="رسم النشاط خلال 30 يومًا">
+        {% for item in activity %}<span title="{{ item.date }} · {{ item.workouts }} تمرين · {{ item.meals }} وجبة"><i style="height: {{ item.height }}%"></i></span>{% endfor %}
+      </div>
+      <div class="chart-axis"><span>{{ activity.0.date|date:"d M" }}</span><span>{{ activity.14.date|date:"d M" }}</span><span>{{ activity.29.date|date:"d M" }}</span></div>
+    </article>
+
+    <article class="management-panel audit-preview">
+      <div class="management-section-title"><div><span class="mini-label">الأمان</span><h2>آخر العمليات</h2></div>{% if management_permissions.audit %}<a href="{% url 'management:audit' %}">عرض الكل</a>{% endif %}</div>
+      <div class="audit-list">
+        {% for item in recent_audits %}<div><span class="audit-icon"><i data-lucide="history"></i></span><span><b>{{ item.actor.username|default:"system" }}</b><small>{{ item.action }} · {{ item.target_label }}</small></span><time>{{ item.created_at|timesince }}</time></div>{% empty %}<p class="muted">لا توجد عمليات إدارية بعد.</p>{% endfor %}
+      </div>
+    </article>
+  </section>
+{% endblock %}

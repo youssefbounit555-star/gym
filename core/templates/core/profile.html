@@ -1,0 +1,42 @@
+{% extends "core/base.html" %}
+{% block title %}Profile{% endblock %}
+{% block page_title %}<span data-i18n="profile_title">الملف الشخصي</span>{% endblock %}
+{% block content %}
+  <section class="ios-grid two">
+    <article class="ios-card profile-summary">
+      {% if profile.avatar %}
+        <img src="{{ profile.avatar.url }}" alt="avatar">
+      {% else %}
+        <div class="avatar-fallback"><i data-lucide="user"></i></div>
+      {% endif %}
+      <h2>{{ profile.full_name|default:user.username }}</h2>
+      <p><span data-choice-field="body_type" data-choice-value="{{ profile.body_type }}">{{ profile.get_body_type_display }}</span> · <span data-choice-field="experience_level" data-choice-value="{{ profile.experience_level }}">{{ profile.get_experience_level_display }}</span> · <span data-choice-field="equipment_available" data-choice-value="{{ profile.equipment_available }}">{{ profile.get_equipment_available_display }}</span></p>
+      <div class="feature-links">
+        <a href="{% url 'password_reset' %}" data-i18n="change_password">تغيير كلمة المرور</a>
+        <a href="{% url 'feature' 'notifications' %}" data-i18n="notifications">الإشعارات</a>
+      </div>
+    </article>
+    <article class="ios-card">
+      <h3 data-i18n="edit_details">تعديل البيانات</h3>
+      <form method="post" enctype="multipart/form-data" class="ios-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="ios-button primary full" type="submit" data-i18n="save_profile">حفظ الملف</button>
+      </form>
+    </article>
+  </section>
+  <section class="account-hub">
+    <div class="section-heading compact"><div><span class="mini-label" data-i18n="my_account">حسابي</span><h2 data-i18n="health_and_settings">الصحة والتقدم والإعدادات</h2></div></div>
+    <div class="account-hub-grid">
+      <a href="{% url 'health' %}"><i data-lucide="heart-pulse"></i><span><b data-i18n="health_summary">ملخص الصحة</b><small data-i18n="health_summary_note">BMI، الاحتياج والماكروز</small></span></a>
+      <a href="{% url 'progress' %}"><i data-lucide="chart-no-axes-combined"></i><span><b data-i18n="progress_story">قصة التقدم</b><small data-i18n="measurements_over_time">الوزن والقياسات عبر الوقت</small></span></a>
+      <a href="{% url 'body_scan' %}"><i data-lucide="scan-line"></i><span><b data-i18n="body_scan_title">مسح الجسم</b><small data-i18n="scan_focus_note">الصور والتناسق ونقاط التركيز</small></span></a>
+      <a href="{% url 'personal_records' %}"><i data-lucide="trophy"></i><span><b data-i18n="personal_records">الأرقام الشخصية</b><small data-i18n="best_weights_reps">أفضل الأوزان والتكرارات</small></span></a>
+      <a href="{% url 'water' %}"><i data-lucide="droplets"></i><span><b data-i18n="water">الماء</b><small data-i18n="daily_log_goal">السجل والهدف اليومي</small></span></a>
+      <a href="{% url 'sleep' %}"><i data-lucide="moon-star"></i><span><b data-i18n="sleep">النوم</b><small data-i18n="hours_quality">الساعات والجودة</small></span></a>
+      <a href="{% url 'calendar' %}"><i data-lucide="calendar-days"></i><span><b data-i18n="calendar_title">التقويم</b><small data-i18n="activities_by_day">كل نشاطاتك حسب اليوم</small></span></a>
+      <a href="{% url 'goals' %}"><i data-lucide="target"></i><span><b data-i18n="goals">الأهداف</b><small data-i18n="main_goal_metrics">هدفك الرئيسي ومؤشرات الالتزام</small></span></a>
+      <a href="{% url 'achievements' %}"><i data-lucide="medal"></i><span><b data-i18n="achievements_title">الإنجازات</b><small data-i18n="xp_badges_level">XP والشارات والمستوى</small></span></a>
+    </div>
+  </section>
+{% endblock %}

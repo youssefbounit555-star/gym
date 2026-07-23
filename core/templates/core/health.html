@@ -1,0 +1,66 @@
+{% extends "core/base.html" %}
+{% block title %}الحسابات الصحية{% endblock %}
+{% block page_title %}<span data-i18n="health_title">الحسابات الصحية</span>{% endblock %}
+{% block content %}
+  <section class="ios-grid two">
+    <article class="ios-card dark-card health-hero">
+      <span class="pill green">BMI</span>
+      <div class="big-number">{{ health.bmi }}<span data-i18n="bmi_label">مؤشر كتلة الجسم</span></div>
+      <p>{{ health.bmi_category }}</p>
+    </article>
+    <article class="ios-card dark-card">
+      <span class="pill">BMR</span>
+      <div class="big-number">{{ health.bmr }}<span data-i18n="bmr_unit">kcal / يوم (أساسي)</span></div>
+    </article>
+  </section>
+
+  <section class="ios-grid two">
+    <article class="ios-card">
+      <div class="card-title"><h3 data-i18n="tdee_label">إجمالي الاستهلاك (TDEE)</h3></div>
+      <div class="big-number">{{ health.tdee }}<span data-i18n="calories_per_day">kcal / يوم</span></div>
+      <p class="muted"><span data-i18n="activity_factor">معامل النشاط</span>: ×{{ health.activity_factor }} · <span data-i18n="level_label">المستوى</span>: {{ profile.get_daily_activity_display }}</p>
+    </article>
+    <article class="ios-card">
+    <div class="card-title"><h3 data-i18n="suggested_macros">تقسيم الماكروز المقترح</h3></div>
+      <div class="health-grid">
+      <div><span data-i18n="calories">السعرات</span><strong>{{ health.macros.calories }} kcal</strong></div>
+      <div><span data-i18n="protein">البروتين</span><strong>{{ health.macros.protein }}g</strong></div>
+      <div><span data-i18n="carbs">الكارب</span><strong>{{ health.macros.carbs }}g</strong></div>
+      <div><span data-i18n="fat">الدهون</span><strong>{{ health.macros.fat }}g</strong></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="ios-card">
+    <div class="card-title"><h3 data-i18n="today_balance">ميزان اليوم</h3></div>
+    <div class="balance-row">
+      <div>
+        <span data-i18n="eaten_today">مأكول اليوم</span>
+        <strong>{{ today_calories }} kcal</strong>
+      </div>
+      <div>
+        <span data-i18n="remaining">المتبقي</span>
+        <strong class="{% if remaining_calories < 0 %}text-danger{% endif %}">{{ remaining_calories }} kcal</strong>
+      </div>
+      <div>
+        <span data-i18n="water_today">الماء اليوم</span>
+        <strong>{{ health.water_target_l }} L (<span data-i18n="target_label">هدف</span>)</strong>
+      </div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill {% if remaining_calories < 0 %}over{% endif %}" style="width: {% widthratio today_calories health.macros.calories 100 %}%"></div>
+    </div>
+  </section>
+
+  <section class="ios-card">
+    <div class="card-title"><h3 data-i18n="basic_details">بياناتك الأساسية</h3></div>
+    <div class="health-grid">
+      <div><span data-i18n="gender">الجنس</span><strong>{{ profile.get_gender_display|default:"—" }}</strong></div>
+      <div><span data-i18n="age">العمر</span><strong>{{ profile.age }}</strong></div>
+      <div><span data-i18n="height_label">الطول</span><strong>{{ profile.height_cm }} cm</strong></div>
+      <div><span data-i18n="weight">الوزن</span><strong>{{ profile.weight_kg }} kg</strong></div>
+      <div><span data-i18n="body_type">نوع الجسم</span><strong>{{ profile.get_body_type_display }}</strong></div>
+      <div><span data-i18n="goal">الهدف</span><strong>{{ profile.goal }}</strong></div>
+    </div>
+  </section>
+{% endblock %}

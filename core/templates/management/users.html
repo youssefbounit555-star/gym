@@ -1,0 +1,37 @@
+{% extends "management/base.html" %}
+{% block title %}المستخدمون · إدارة FitForge{% endblock %}
+{% block page_title %}المستخدمون{% endblock %}
+{% block content %}
+  <form method="get" class="management-filters">
+    <label><i data-lucide="search"></i><input type="search" name="q" value="{{ query }}" placeholder="الاسم، المستخدم أو البريد"></label>
+    <select name="plan"><option value="">كل الخطط</option><option {% if plan == 'Free' %}selected{% endif %}>Free</option><option {% if plan == 'Pro' %}selected{% endif %}>Pro</option><option {% if plan == 'Coach' %}selected{% endif %}>Coach</option></select>
+    <select name="status"><option value="">كل الحالات</option><option value="active" {% if status == 'active' %}selected{% endif %}>نشط</option><option value="disabled" {% if status == 'disabled' %}selected{% endif %}>معطل</option></select>
+    <button class="ios-button primary" type="submit">تصفية</button>
+  </form>
+
+  <section class="management-table-wrap">
+    <table class="management-table">
+      <thead><tr><th>المستخدم</th><th>الحالة</th><th>الخطة</th><th>المستوى</th><th>آخر دخول</th><th>الإجراء</th></tr></thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <td><span class="user-cell"><i data-lucide="user"></i><span><b>{{ item.profile.full_name|default:item.username }}</b><small>{{ item.email|default:item.username }}</small></span></span></td>
+            <td><span class="status-badge {% if item.is_active %}success{% else %}danger{% endif %}">{% if item.is_active %}نشط{% else %}معطل{% endif %}</span></td>
+            <td><b>{{ item.subscription.plan|default:"Free" }}</b></td>
+            <td>{{ item.profile.get_experience_level_display|default:"--" }}</td>
+            <td>{{ item.last_login|date:"d/m/Y H:i"|default:"لم يدخل" }}</td>
+            <td>
+              {% if can_write %}
+                <details class="row-actions"><summary><i data-lucide="ellipsis"></i></summary><div>
+                  <form method="post" action="{% url 'management:user_action' item.id %}">{% csrf_token %}<input type="hidden" name="action" value="toggle_active"><input name="reason" placeholder="سبب التغيير" required minlength="3"><input type="password" name="admin_password" placeholder="كلمة مرور المدير" required autocomplete="current-password"><button type="submit">{% if item.is_active %}تعطيل الحساب{% else %}تفعيل الحساب{% endif %}</button></form>
+                  <form method="post" action="{% url 'management:user_action' item.id %}">{% csrf_token %}<input type="hidden" name="action" value="change_plan"><select name="plan"><option>Free</option><option>Pro</option><option>Coach</option></select><input name="reason" placeholder="سبب تغيير الخطة" required minlength="3"><input type="password" name="admin_password" placeholder="كلمة مرور المدير" required autocomplete="current-password"><button type="submit">تغيير الاشتراك</button></form>
+                </div></details>
+              {% else %}<span class="muted">عرض فقط</span>{% endif %}
+            </td>
+          </tr>
+        {% empty %}<tr><td colspan="6">لا توجد نتائج.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <p class="management-privacy-note"><i data-lucide="lock-keyhole"></i>الصور والقياسات والإصابات مخفية من هذا الجدول. الوصول الصحي التفصيلي ليس ضمن صلاحيات الإدارة اليومية.</p>
+{% endblock %}

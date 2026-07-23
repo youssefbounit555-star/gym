@@ -1,0 +1,22 @@
+{% extends "core/base.html" %}
+{% load socialaccount %}
+{% block title %}تسجيل الدخول{% endblock %}
+{% block page_title %}<span data-i18n="log_in">تسجيل الدخول</span>{% endblock %}
+{% block content %}
+  <section class="auth-screen">
+    <div class="auth-card">
+      <span class="pill">Welcome Back</span>
+      <h2 data-i18n="login_heading">ادخل إلى حسابك</h2>
+      <form method="post" class="ios-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="ios-button primary full" type="submit"><i data-lucide="log-in"></i><span data-i18n="log_in">تسجيل الدخول</span></button>
+      </form>
+      <a class="ios-button google full" href="{% provider_login_url 'google' %}"><i data-lucide="chrome"></i><span data-i18n="google_login">تسجيل بواسطة Google</span></a>
+      <div class="auth-links">
+        <a href="{% url 'password_reset' %}" data-i18n="forgot_password">نسيت كلمة المرور؟</a>
+        <a href="{% url 'signup' %}" data-i18n="new_account">إنشاء حساب جديد</a>
+      </div>
+    </div>
+  </section>
+{% endblock %}

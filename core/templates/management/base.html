@@ -1,0 +1,55 @@
+{% load static %}
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>{% block title %}إدارة FitForge{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'core/styles.css' %}">
+  <link rel="stylesheet" href="{% static 'core/management.css' %}">
+</head>
+<body class="management-body">
+  <div class="management-shell">
+    <aside class="management-sidebar" data-management-sidebar>
+      <a class="management-brand" href="{% url 'management:dashboard' %}"><span><i data-lucide="shield-check"></i></span><div><strong>FitForge</strong><small>Product Management</small></div></a>
+      <nav>
+        {% if management_permissions.dashboard %}<a class="{% if management_active == 'dashboard' %}active{% endif %}" href="{% url 'management:dashboard' %}"><i data-lucide="layout-dashboard"></i>الرئيسية</a>{% endif %}
+        {% if management_permissions.users %}<a class="{% if management_active == 'users' %}active{% endif %}" href="{% url 'management:users' %}"><i data-lucide="users"></i>المستخدمون</a>{% endif %}
+        {% if management_permissions.exercises %}<a class="{% if management_active == 'exercises' %}active{% endif %}" href="{% url 'management:exercises' %}"><i data-lucide="dumbbell"></i>التمارين</a>{% endif %}
+        {% if management_permissions.programs %}<a class="{% if management_active == 'programs' %}active{% endif %}" href="{% url 'management:programs' %}"><i data-lucide="calendar-range"></i>البرامج</a>{% endif %}
+        {% if management_permissions.foods %}<a class="{% if management_active == 'foods' %}active{% endif %}" href="{% url 'management:foods' %}"><i data-lucide="utensils"></i>الأطعمة</a>{% endif %}
+        {% if management_permissions.community %}<a class="{% if management_active == 'community' %}active{% endif %}" href="{% url 'management:community' %}"><i data-lucide="messages-square"></i>المجتمع والرقابة</a>{% endif %}
+        {% if management_permissions.ai %}<a class="{% if management_active == 'ai' %}active{% endif %}" href="{% url 'management:ai' %}"><i data-lucide="brain-circuit"></i>مركز AI</a>{% endif %}
+        {% if management_permissions.audit %}<a class="{% if management_active == 'audit' %}active{% endif %}" href="{% url 'management:audit' %}"><i data-lucide="scroll-text"></i>سجل العمليات</a>{% endif %}
+      </nav>
+      <div class="management-sidebar-footer"><span>{{ user.username }}</span><small>{% if user.is_superuser %}Super Admin{% else %}{{ user.groups.first.name|default:"Staff" }}{% endif %}</small><a href="{% url 'dashboard' %}">العودة للتطبيق</a></div>
+    </aside>
+
+    <main class="management-main">
+      <header class="management-topbar">
+        <button class="round-button management-menu" type="button" data-management-menu aria-label="القائمة"><i data-lucide="menu"></i></button>
+        <div><span class="mini-label">FitForge Operations</span><h1>{% block page_title %}الإدارة{% endblock %}</h1></div>
+        <div class="topbar-actions">
+          <div class="language-switcher" aria-label="Language">
+            <button type="button" data-language="ar" aria-label="العربية">ع</button>
+            <button type="button" data-language="en" aria-label="English">EN</button>
+            <button type="button" data-language="fr" aria-label="Francais">FR</button>
+          </div>
+          <form class="management-global-search" method="get" action="{% url 'management:dashboard' %}"><i data-lucide="search"></i><input type="search" name="q" placeholder="ابحث عن مستخدم أو تمرين أو طعام" value="{{ query }}"></form>
+        </div>
+      </header>
+      {% if messages %}<div class="messages">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="{% static 'core/management.js' %}?v=20260723-1"></script>
+  <script>
+    if (window.lucide) window.lucide.createIcons();
+    const managementSidebar = document.querySelector("[data-management-sidebar]");
+    document.querySelector("[data-management-menu]")?.addEventListener("click", () => managementSidebar?.classList.toggle("open"));
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

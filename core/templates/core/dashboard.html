@@ -1,0 +1,113 @@
+{% extends "core/base.html" %}
+{% block title %}اليوم · FitForge{% endblock %}
+{% block page_title %}<span data-i18n="today_title">اليوم</span>{% endblock %}
+{% block content %}
+  {% now "Y-m-d" as current_date_iso %}
+  <section class="today-hero">
+    <div class="today-hero-copy">
+      <span class="today-date" data-localized-date="{{ current_date_iso }}" data-date-format="weekday"></span>
+      <span class="pill {% if readiness and readiness.score >= 70 %}green{% endif %}">
+        <i data-lucide="gauge"></i>
+        {% if readiness %}<span data-i18n="readiness">الجاهزية</span> {{ readiness.score }}/100{% else %}<span data-i18n="readiness_pending">الجاهزية غير مسجلة</span>{% endif %}
+      </span>
+      <h2 data-ar="{{ today_plan.day.title_ar }}" data-en="{{ today_plan.day.title_en }}" data-fr="{{ today_plan.day.title_fr }}">{{ today_plan.day.title_ar }}</h2>
+      <p data-ar="{{ today_plan.day.focus_ar }}" data-en="{{ today_plan.day.focus_en }}" data-fr="{{ today_plan.day.focus_fr }}">{{ today_plan.day.focus_ar }}</p>
+      <div class="today-prescription">
+        {% if today_plan.is_rest %}
+          <strong data-i18n="recovery_day">اليوم للاستشفاء والحركة الخفيفة</strong>
+        {% else %}
+          <strong>{{ today_plan.exercises|length }} <span data-i18n="exercises_count">تمارين</span></strong>
+          <span>·</span>
+          <strong data-i18n="intensity_{{ today_plan.intensity }}">{{ today_plan.intensity }}</strong>
+        {% endif %}
+      </div>
+      {% if today_plan.day.time and not today_plan.is_rest %}<span class="today-workout-time"><i data-lucide="clock-3"></i><span data-i18n="scheduled_at">موعد الحصة</span> · {{ today_plan.day.time }}</span>{% endif %}
+    </div>
+    <div class="today-primary-action">
+      {% if active_session %}
+        <a class="start-workout-button" href="{% url 'live_workout' active_session.id %}"><i data-lucide="play"></i><span data-i18n="continue_workout">تابع تمرينك</span></a>
+        <small data-i18n="session_in_progress">لديك حصة قيد التنفيذ</small>
+      {% elif not today_plan.is_rest %}
+        <form method="post" action="{% url 'start_live_workout' %}">
+          {% csrf_token %}
+          <input type="hidden" name="day" value="{{ today_plan.day_number }}">
+          <button class="start-workout-button" type="submit"><i data-lucide="play"></i><span data-i18n="start_today_workout">ابدأ تمرين اليوم</span></button>
+        </form>
+        <small><span data-i18n="estimated_duration">المدة المتوقعة</span> · {{ today_plan.exercises|length|add:"2" }}0 min</small>
+      {% else %}
+        <a class="start-workout-button recovery" href="{% url 'water' %}"><i data-lucide="footprints"></i><span data-i18n="log_recovery">سجّل التعافي</span></a>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if today_plan.warnings %}
+    <section class="today-alerts">
+      {% for warning in today_plan.warnings %}<p><i data-lucide="shield-alert"></i>{{ warning }}</p>{% endfor %}
+    </section>
+  {% endif %}
+
+  <section class="today-status-strip">
+    <a href="{% url 'water' %}"><i data-lucide="droplets"></i><span data-i18n="water_remaining">الماء المتبقي</span><strong>{{ water_remaining }} ml</strong><small>{{ summary.water_ml }} / {{ health.water_target_ml }} ml</small></a>
+    <a href="{% url 'nutrition' %}"><i data-lucide="utensils"></i><span data-i18n="next_meal">الوجبة التالية</span><strong data-ar="{{ next_meal.name_ar }}" data-en="{{ next_meal.name_en }}" data-fr="{{ next_meal.name_fr }}">{{ next_meal.name_ar }}</strong><small>{{ next_meal.remaining_protein }}g <span data-i18n="protein_left">بروتين متبقٍ</span></small></a>
+    <a href="{% url 'sleep' %}"><i data-lucide="moon-star"></i><span data-i18n="recovery_status">النوم والاستشفاء</span><strong>{% if sleep %}{{ sleep.hours }} h{% else %}--{% endif %}</strong><small>{% if sleep %}<span data-i18n="quality">الجودة</span> {{ sleep.quality }}%{% else %}<span data-i18n="log_sleep">سجّل نومك</span>{% endif %}</small></a>
+    <a href="{% url 'goals' %}"><i data-lucide="target"></i><span data-i18n="today_goal">هدف اليوم</span><strong>{% if main_goal %}{{ main_goal.get_goal_type_display }}{% else %}{{ profile.goal }}{% endif %}</strong><small>{% if main_goal %}{{ main_goal.current_value }} / {{ main_goal.target_value }}{% else %}<span data-i18n="keep_consistent">حافظ على الالتزام</span>{% endif %}</small></a>
+  </section>
+
+  <section class="today-main-grid">
+    <article class="today-workout-plan">
+      <div class="section-heading compact">
+        <div><span class="mini-label" data-i18n="today_workout">تمرين اليوم</span><h2 data-i18n="your_prescription">وصفتك التدريبية</h2></div>
+        <a href="{% url 'programs' %}" class="ios-button mini"><i data-lucide="calendar-days"></i><span data-i18n="full_plan">الخطة كاملة</span></a>
+      </div>
+      <div class="today-exercise-list">
+        {% for item in today_plan.exercises %}
+          <div class="today-exercise-item">
+            <span class="exercise-order">{{ forloop.counter }}</span>
+            <img src="{{ item.exercise.image_url }}" alt="{{ item.exercise.name }}">
+            <span>
+              <strong data-ar="{{ item.exercise.name_ar }}" data-en="{{ item.exercise.name }}" data-fr="{{ item.exercise.name_fr }}">{{ item.exercise.name_ar|default:item.exercise.name }}</strong>
+              <small>{{ item.sets }} × {{ item.reps }} · {{ item.rest_seconds }}s <span data-i18n="rest_short">راحة</span></small>
+            </span>
+            <span class="suggested-load"><small data-i18n="suggested_load">الوزن المقترح</small><b>{{ item.suggested_weight }} kg</b></span>
+          </div>
+        {% empty %}
+          <div class="recovery-prescription"><i data-lucide="heart-pulse"></i><strong data-i18n="recovery_plan_title">خطة تعافٍ</strong><p data-i18n="recovery_plan_text">20-30 دقيقة مشي هادئ، حركة للمفاصل، ماء كافٍ ونوم مبكر.</p></div>
+        {% endfor %}
+      </div>
+    </article>
+
+    <aside class="today-side-stack">
+      <article class="readiness-panel">
+        <div class="section-heading compact">
+          <div><span class="mini-label" data-i18n="daily_checkin">فحص يومي</span><h2 data-i18n="how_ready">كيف تشعر اليوم؟</h2></div>
+          {% if readiness %}<span class="readiness-score">{{ readiness.score }}</span>{% endif %}
+        </div>
+        {% if readiness %}
+          <div class="readiness-gauge"><span style="width: {{ readiness.score }}%"></span></div>
+          <p data-i18n="readiness_recommendation_{{ readiness.intensity }}">{{ readiness.recommendation }}</p>
+          <button class="ios-button mini" type="button" data-readiness-edit><i data-lucide="refresh-cw"></i><span data-i18n="update_checkin">تحديث الفحص</span></button>
+        {% endif %}
+        <form method="post" action="{% url 'readiness_check' %}" class="readiness-form" data-readiness-form {% if readiness %}hidden{% endif %}>
+          {% csrf_token %}
+          <div class="readiness-fields">{{ readiness_form.as_p }}</div>
+          <button class="ios-button primary full" type="submit"><i data-lucide="sparkles"></i><span data-i18n="calculate_readiness">احسب جاهزيتي</span></button>
+        </form>
+      </article>
+
+      <article class="today-coach-card">
+        <span class="coach-avatar"><i data-lucide="message-circle-more"></i></span>
+        <div><span class="mini-label" data-i18n="fitforge_coach">مدرب FitForge</span><h3 data-i18n="ask_your_data">اسأل بياناتك، لا التخمين</h3><p>{% if latest_conversation %}{{ latest_conversation.response|truncatechars:130 }}{% else %}<span data-i18n="coach_intro">أحلل تمارينك وغذاءك ونومك لأشرح ما يجب تغييره.</span>{% endif %}</p></div>
+        <a href="{% url 'coach' %}" class="round-button" aria-label="فتح المدرب"><i data-lucide="arrow-up-left"></i></a>
+      </article>
+    </aside>
+  </section>
+{% endblock %}
+
+{% block extra_js %}
+  <script>
+    document.querySelector("[data-readiness-edit]")?.addEventListener("click", () => {
+      const form = document.querySelector("[data-readiness-form]");
+      if (form) { form.hidden = false; form.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    });
+  </script>
+{% endblock %}

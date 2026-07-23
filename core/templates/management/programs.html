@@ -1,0 +1,6 @@
+{% extends "management/base.html" %}
+{% block title %}البرامج · إدارة FitForge{% endblock %}
+{% block page_title %}برامج التدريب{% endblock %}
+{% block content %}
+  <section class="management-cards-grid">{% for item in items %}<article class="management-content-card"><img src="{{ item.image_url }}" alt="{{ item.name }}"><div><span class="status-badge success">{{ item.get_level_display }}</span><h3 data-ar="{{ item.name }}" data-en="{{ item.name_en|default:item.name }}" data-fr="{{ item.name_fr|default:item.name }}">{{ item.name }}</h3><p data-ar="{{ item.description }}" data-en="{{ item.description_en|default:item.description }}" data-fr="{{ item.description_fr|default:item.description }}">{{ item.description }}</p><div class="content-stats"><span><b>{{ item.days_per_week }}</b> أيام</span><span><b>{{ item.exercises.count }}</b> تمارين</span><span><b>{{ item.member_count }}</b> مستخدمين</span></div><a href="{% url 'admin:core_trainingprogram_change' item.id %}" class="ios-button mini">فتح المحرر التقني</a></div></article>{% empty %}<p>لا توجد برامج.</p>{% endfor %}</section>
+{% endblock %}

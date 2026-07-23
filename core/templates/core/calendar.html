@@ -1,0 +1,60 @@
+{% extends "core/base.html" %}
+{% block title %}Calendar{% endblock %}
+{% block page_title %}<span data-i18n="calendar_title">التقويم</span>{% endblock %}
+{% block content %}
+  <section class="ios-card">
+    <div class="card-title">
+      <h3 data-i18n="last_30_days">آخر 30 يوم</h3>
+      <span data-i18n="active_days_note">الأيام المظلّلة = نشاط مسجّل</span>
+    </div>
+    <div class="calendar-grid">
+      {% for day in days %}
+        <a class="calendar-day {% if day.active %}active{% endif %} {% if day.is_today %}today{% endif %} {% if day.date == selected_date %}selected{% endif %}"
+           href="?date={{ day.date|date:'Y-m-d' }}">
+          <small>{{ day.date|date:'d/m' }}</small>
+          {% if day.active %}<i data-lucide="check" class="check-icon"></i>{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="ios-card">
+    <div class="card-title"><h3 data-localized-date="{{ selected_date|date:'Y-m-d' }}" data-date-format="full"></h3></div>
+    <div class="health-grid">
+      <div><span data-i18n="calories">السعرات</span><strong>{{ summary.calories }} kcal</strong></div>
+      <div><span data-i18n="protein">البروتين</span><strong>{{ summary.protein }}g</strong></div>
+      <div><span data-i18n="carbs">الكارب</span><strong>{{ summary.carbs }}g</strong></div>
+      <div><span data-i18n="fat">الدهون</span><strong>{{ summary.fat }}g</strong></div>
+      <div><span data-i18n="water">الماء</span><strong>{{ summary.water_l }} L</strong></div>
+      <div><span data-i18n="sleep">النوم</span><strong>{% if summary.sleep_hours %}{{ summary.sleep_hours }}h{% else %}—{% endif %}</strong></div>
+    </div>
+  </section>
+
+  {% if summary.workouts %}
+  <section class="ios-card">
+    <h3><span data-i18n="workouts_label">التمارين</span> ({{ summary.workout_count }})</h3>
+    <div class="list-stack">
+      {% for w in summary.workouts %}
+        <span><b>{{ w.exercise_name|default:w.exercise }}</b>{{ w.sets }}×{{ w.reps }}<strong>{{ w.weight_kg }} kg</strong></span>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if summary.meals %}
+  <section class="ios-card">
+    <h3 data-i18n="meals_label">الوجبات</h3>
+    <div class="list-stack">
+      {% for m in summary.meals %}
+        <span><b>{{ m.get_meal_type_display }}</b>{{ m.name }}<strong>{{ m.calories }} kcal</strong></span>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if not summary.workouts and not summary.meals and summary.calories == 0 %}
+    <section class="ios-card">
+      <p class="muted" data-i18n="no_activity_day">لا يوجد أي نشاط مسجّل في هذا اليوم.</p>
+    </section>
+  {% endif %}
+{% endblock %}

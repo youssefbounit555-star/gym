@@ -1,0 +1,58 @@
+{% extends "core/base.html" %}
+{% block title %}Personal Records{% endblock %}
+{% block page_title %}<span data-i18n="records_title">الأرقام الشخصية</span>{% endblock %}
+{% block content %}
+  <section class="records-hero">
+    <div>
+      <span class="pill green"><i data-lucide="trophy"></i><span data-i18n="your_best">أفضل ما حققته</span></span>
+      <h2>{{ records|length }}</h2>
+      <p data-i18n="records_total">أرقام شخصية محفوظة من سجل تمارينك أو أضفتها بنفسك.</p>
+    </div>
+    <button class="ios-button light" type="button" data-record-form-toggle><i data-lucide="plus"></i><span data-i18n="add_record">إضافة رقم</span></button>
+  </section>
+
+  <section class="record-form-panel" data-record-form {% if not form.errors %}hidden{% endif %}>
+    <div class="section-heading compact"><div><span class="mini-label" data-i18n="manual_record">إدخال يدوي</span><h2 data-i18n="new_personal_record">رقم شخصي جديد</h2></div><button class="round-button" type="button" data-record-form-close aria-label="إغلاق"><i data-lucide="x"></i></button></div>
+    <form method="post" class="ios-form record-form-grid">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="ios-button primary full" type="submit"><i data-lucide="save"></i><span data-i18n="save_record">حفظ الرقم</span></button>
+    </form>
+  </section>
+
+  <section class="records-grid">
+    {% for record in records %}
+      <article class="record-card">
+        <div class="record-image">
+          {% if record.exercise and record.exercise.image_url %}<img src="{{ record.exercise.image_url }}" alt="{{ record.title }}">{% else %}<i data-lucide="medal"></i>{% endif %}
+          <span class="record-medal"><i data-lucide="trophy"></i></span>
+        </div>
+        <div class="record-content">
+          <div class="record-topline">
+            <span class="pill">{{ record.get_record_type_display }}</span>
+            {% if record.is_automatic %}<span class="auto-record"><i data-lucide="sparkles"></i><span data-i18n="automatic">تلقائي</span></span>{% endif %}
+          </div>
+          <h3 {% if record.exercise %}data-ar="{{ record.exercise.name_ar }}" data-en="{{ record.exercise.name }}" data-fr="{{ record.exercise.name_fr }}"{% endif %}>{{ record.exercise.name_ar|default:record.title }}</h3>
+          <strong class="record-value">{{ record.value }}</strong>
+          <small><i data-lucide="calendar"></i>{{ record.achieved_at }}</small>
+          <form method="post" action="{% url 'personal_records' %}" onsubmit="return confirm(window.fitforgeTranslate?.('delete_record_confirm') || 'حذف هذا الرقم؟')">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="pk" value="{{ record.id }}">
+            <button class="icon-danger" type="submit" aria-label="حذف"><i data-lucide="trash-2"></i></button>
+          </form>
+        </div>
+      </article>
+    {% empty %}
+      <div class="records-empty"><i data-lucide="medal"></i><h2 data-i18n="no_records_title">لم تسجّل رقمك الأول بعد</h2><p data-i18n="no_records_text">سجّل وزنًا في صفحة تتبع الأوزان، وسيُنشأ الرقم تلقائيًا عندما تتجاوز أفضل نتيجة.</p><a class="ios-button primary" href="{% url 'workout_log' %}" data-i18n="start_now">ابدأ الآن</a></div>
+    {% endfor %}
+  </section>
+{% endblock %}
+
+{% block extra_js %}
+  <script>
+    const recordPanel = document.querySelector("[data-record-form]");
+    document.querySelector("[data-record-form-toggle]")?.addEventListener("click", () => { recordPanel.hidden = false; recordPanel.scrollIntoView({ behavior: "smooth" }); });
+    document.querySelector("[data-record-form-close]")?.addEventListener("click", () => { recordPanel.hidden = true; });
+  </script>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "core/base.html" %}
+{% block title %}Weight Tracker{% endblock %}
+{% block page_title %}<span data-i18n="weight_tracker_title">تتبع الأوزان</span>{% endblock %}
+{% block content %}
+  <section class="weight-tracker-layout">
+    <article class="weight-entry-panel">
+      <div class="section-heading compact">
+        <div><span class="mini-label" data-i18n="new_entry">إضافة جديدة</span><h2 data-i18n="log_your_weight">سجّل وزنك في التمرين</h2></div>
+        <i data-lucide="dumbbell"></i>
+      </div>
+      <form method="post" class="ios-form weight-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="ios-button primary full" type="submit"><i data-lucide="save"></i><span data-i18n="save_workout">حفظ التمرين</span></button>
+      </form>
+      <p class="form-note"><i data-lucide="sparkles"></i><span data-i18n="automatic_pr_note">عند تجاوز أفضل وزن لديك، سنضيف رقمًا شخصيًا جديدًا تلقائيًا.</span></p>
+    </article>
+
+    <section class="machine-progress-panel">
+      <div class="section-heading compact">
+        <div><span class="mini-label" data-i18n="your_equipment">أجهزتك وتمارينك</span><h2 data-i18n="progressive_overload">التقدم في الأوزان</h2></div>
+        <a href="{% url 'personal_records' %}" class="ios-button mini"><i data-lucide="medal"></i><span data-i18n="personal_records">الأرقام الشخصية</span></a>
+      </div>
+      <div class="machine-grid">
+        {% for machine in machines %}
+          <article class="machine-progress-card">
+            <div class="machine-image">
+              {% if machine.exercise and machine.exercise.image_url %}<img src="{{ machine.exercise.image_url }}" alt="{{ machine.machine_name }}">{% else %}<i data-lucide="dumbbell"></i>{% endif %}
+              <span class="pill green"><i data-lucide="trending-up"></i>PR {{ machine.best_weight }} kg</span>
+            </div>
+            <div class="machine-card-content">
+              <h3 {% if machine.exercise %}data-ar="{{ machine.exercise.name_ar }}" data-en="{{ machine.exercise.name }}" data-fr="{{ machine.exercise.name_fr }}"{% endif %}>{{ machine.exercise.name_ar|default:machine.machine_name }}</h3>
+              <div class="weight-stats">
+                <span><small data-i18n="last_weight">آخر وزن</small><b>{{ machine.last_weight }} kg</b></span>
+                <span><small data-i18n="best_weight">أفضل وزن</small><b>{{ machine.best_weight }} kg</b></span>
+                <span><small data-i18n="next_target">الهدف القادم</small><b>{{ machine.suggested_next_weight }} kg</b></span>
+              </div>
+              <small class="muted"><span data-i18n="last_used">آخر استخدام</span>: {{ machine.last_used_at }}</small>
+              {% if machine.exercise %}<a class="ios-button mini" href="?exercise={{ machine.exercise.id }}"><i data-lucide="plus"></i><span data-i18n="add_new_weight">أضف وزنًا جديدًا</span></a>{% endif %}
+            </div>
+          </article>
+        {% empty %}
+          <div class="empty-progress"><i data-lucide="chart-no-axes-combined"></i><h3 data-i18n="start_tracking">ابدأ أول تمرين</h3><p data-i18n="start_tracking_text">اختر تمرينًا من القائمة وسجّل الوزن، وسننشئ بطاقة تطور خاصة به.</p></div>
+        {% endfor %}
+      </div>
+    </section>
+  </section>
+
+  <section class="workout-history-section">
+    <div class="section-heading compact"><div><span class="mini-label" data-i18n="complete_history">السجل الكامل</span><h2 data-i18n="recent_sets">آخر المجموعات المسجلة</h2></div></div>
+    <div class="workout-history-table">
+      <div class="history-row header"><span data-i18n="date">التاريخ</span><span data-i18n="exercise">التمرين</span><span data-i18n="sets_reps">المجموعات × التكرارات</span><span data-i18n="weight">الوزن</span><span data-i18n="volume">الحجم</span></div>
+      {% for log in logs_page %}
+        <div class="history-row">
+          <span>{{ log.date }}</span>
+          <strong {% if log.exercise %}data-ar="{{ log.exercise.name_ar }}" data-en="{{ log.exercise.name }}" data-fr="{{ log.exercise.name_fr }}"{% endif %}>{{ log.exercise.name_ar|default:log.exercise_name }}</strong>
+          <span>{{ log.sets }} × {{ log.reps }}</span>
+          <b>{{ log.weight_kg }} kg</b>
+          <span>{{ log.volume|floatformat:0 }} kg</span>
+        </div>
+      {% empty %}
+        <p class="muted" data-i18n="no_workout_history">لا يوجد سجل بعد.</p>
+      {% endfor %}
+    </div>
+    {% if logs_page.has_other_pages %}
+      <div class="pagination">
+        {% if logs_page.has_previous %}<a class="ios-button mini" href="?log_page={{ logs_page.previous_page_number }}" data-i18n="previous">السابق</a>{% endif %}
+        <span><span data-i18n="page">صفحة</span> {{ logs_page.number }} / {{ logs_page.paginator.num_pages }}</span>
+        {% if logs_page.has_next %}<a class="ios-button mini" href="?log_page={{ logs_page.next_page_number }}" data-i18n="next">التالي</a>{% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

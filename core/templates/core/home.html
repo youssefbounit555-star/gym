@@ -1,0 +1,24 @@
+{% extends "core/base.html" %}
+{% block title %}FitForge Pro | منصة الجيم{% endblock %}
+{% block page_title %}<span data-i18n="home_platform_title">منصة iPhone لأصحاب الجيم</span>{% endblock %}
+{% block content %}
+  <section class="hero-phone">
+    <div class="hero-copy">
+      <span class="pill">Gym OS · AI · Nutrition · Progress</span>
+      <h2 data-i18n="home_hero_title">كل تفاصيل الجيم في تطبيق ويب يشبه iPhone.</h2>
+      <p data-i18n="home_hero_text">حسابات، عضويات، تغذية، تمارين، AI scanner، coach، community، premium ولوحة إدارة.</p>
+      <div class="action-row">
+        <a class="ios-button primary" href="{% url 'signup' %}"><i data-lucide="user-plus"></i><span data-i18n="sign_up">إنشاء حساب</span></a>
+        <a class="ios-button" href="{% url 'login' %}"><i data-lucide="log-in"></i><span data-i18n="log_in">تسجيل الدخول</span></a>
+      </div>
+    </div>
+    <div class="phone-preview">
+      <div class="phone-notch"></div>
+      <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=80" alt="Gym app preview">
+      <div class="phone-card">
+        <strong>Today</strong>
+        <span>2,420 kcal · Push Day · 3.2L water</span>
+      </div>
+    </div>
+  </section>
+{% endblock %}

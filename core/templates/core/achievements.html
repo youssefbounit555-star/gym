@@ -1,0 +1,32 @@
+{% extends "core/base.html" %}
+{% block title %}الإنجازات{% endblock %}
+{% block page_title %}<span data-i18n="achievements_title">الإنجازات</span>{% endblock %}
+{% block content %}
+  <section class="ios-card dark-card stats-hero">
+    <span class="pill green">Level {{ profile.level }}</span>
+    <h2>{{ profile.xp }} XP</h2>
+      <p>🔥 {{ profile.current_streak }} <span data-i18n="day_streak">يوم متواصل</span> · <span data-i18n="longest_streak">أطول سلسلة</span>: {{ profile.longest_streak }}</p>
+    <div class="xp-bar"><span style="width: {{ xp_pct }}%"></span></div>
+  </section>
+
+  <section class="ios-card">
+    <div class="card-title"><h3 data-i18n="all_achievements">كل الإنجازات</h3></div>
+    <div class="achievements-grid">
+      {% for a in achievements %}
+        <article class="ios-card achievement-card {% if a.is_unlocked %}unlocked{% else %}locked{% endif %}">
+          <span class="badge">{{ a.badge }}</span>
+          <strong>{{ a.name }}</strong>
+          <p>{{ a.description }}</p>
+          <small>+{{ a.xp }} XP</small>
+          {% if a.is_unlocked %}
+            <span class="pill green">✓ <span data-i18n="unlocked">مفتوح</span></span>
+          {% else %}
+            <span class="pill">🔒 <span data-i18n="locked">مقفل</span></span>
+          {% endif %}
+        </article>
+      {% empty %}
+        <p class="muted" data-i18n="no_achievements">لا توجد إنجازات بعد.</p>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

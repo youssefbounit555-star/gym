@@ -1,0 +1,19 @@
+{% extends "core/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+  <section class="ios-card feature-page">
+    <span class="pill">Feature Page</span>
+    <h2>{{ title }}</h2>
+    <p>{{ description }}</p>
+    <div class="mock-phone-panel">
+      <div class="phone-notch"></div>
+      <div class="mock-lines"><span></span><span></span><span></span><span></span></div>
+    </div>
+  </section>
+  <section class="ios-grid three">
+    <article class="ios-card mini-feature"><i data-lucide="database"></i><strong>Database Ready</strong><span data-i18n="database_ready_text">الجداول موجودة وقابلة للتوسعة.</span></article>
+    <article class="ios-card mini-feature"><i data-lucide="smartphone"></i><strong>iPhone UI</strong><span data-i18n="mobile_first_ready_text">تصميم mobile-first مع bottom tabs.</span></article>
+    <article class="ios-card mini-feature"><i data-lucide="settings"></i><strong>Admin Ready</strong><span data-i18n="admin_ready_text">تقدر تدير البيانات من Django admin.</span></article>
+  </section>
+{% endblock %}

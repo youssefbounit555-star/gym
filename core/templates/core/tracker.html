@@ -1,0 +1,32 @@
+{% extends "core/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+  <section class="ios-grid two">
+    <article class="ios-card">
+      <h3 data-i18n="add_entry">إضافة سجل</h3>
+      {% if total %}
+        <div class="big-number">{{ total }} <span>{{ unit }}</span></div>
+      {% endif %}
+      <form method="post" class="ios-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="ios-button primary full" type="submit" data-i18n="save">حفظ</button>
+      </form>
+    </article>
+    <article class="ios-card">
+      <h3 data-i18n="log_label">السجل</h3>
+      <div class="list-stack">
+        {% for item in logs %}
+          {% if tracker_kind == "water" %}
+            <span><b>{{ item.date }}</b><span data-i18n="water_amount">كمية الماء</span><strong>{{ item.amount_ml }} ml</strong></span>
+          {% else %}
+            <span><b>{{ item.date }}</b><span><span data-i18n="sleep">النوم</span> {{ item.hours }} <span data-i18n="hours_label">ساعة</span></span><strong><span data-i18n="quality">الجودة</span> {{ item.quality }}%</strong></span>
+          {% endif %}
+        {% empty %}
+          <p class="muted" data-i18n="no_logs">لا توجد سجلات بعد.</p>
+        {% endfor %}
+      </div>
+    </article>
+  </section>
+{% endblock %}

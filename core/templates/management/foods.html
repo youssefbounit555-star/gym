@@ -1,0 +1,7 @@
+{% extends "management/base.html" %}
+{% block title %}الأطعمة · إدارة FitForge{% endblock %}
+{% block page_title %}قاعدة بيانات الأطعمة{% endblock %}
+{% block content %}
+  <form method="get" class="management-filters"><label><i data-lucide="search"></i><input name="q" value="{{ query }}" placeholder="ابحث عن طعام"></label><button class="ios-button primary">بحث</button>{% if can_write %}<a class="ios-button" href="{% url 'admin:core_food_add' %}"><i data-lucide="plus"></i>إضافة طعام</a>{% endif %}</form>
+  <section class="management-table-wrap"><table class="management-table"><thead><tr><th>الطعام</th><th>الحصة</th><th>السعرات</th><th>البروتين</th><th>الكارب</th><th>الدهون</th></tr></thead><tbody>{% for item in items %}<tr><td><b data-ar="{{ item.name }}" data-en="{{ item.name_en|default:item.name }}" data-fr="{{ item.name_fr|default:item.name }}">{{ item.name }}</b></td><td>{{ item.serving_size_g }} g</td><td>{{ item.calories }}</td><td>{{ item.protein }} g</td><td>{{ item.carbs }} g</td><td>{{ item.fat }} g</td></tr>{% empty %}<tr><td colspan="6">لا توجد نتائج.</td></tr>{% endfor %}</tbody></table></section>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% load static %}
+<!doctype html>
+<html lang="ar" dir="rtl" data-language-root>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111114">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <title>{% block title %}FitForge Pro{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'core/styles.css' %}">
+</head>
+<body>
+  <div class="iphone-shell">
+    <aside class="ios-sidebar" data-sidebar>
+      <a class="ios-brand" href="{% url 'dashboard' %}">
+        <span><i data-lucide="dumbbell"></i></span>
+        <strong>FitForge</strong>
+      </a>
+      <nav class="side-nav">
+        <a class="{% if section == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><i data-lucide="sun"></i><span data-i18n="nav_today">اليوم</span></a>
+        <a class="{% if section == 'programs' or section == 'workouts' %}active{% endif %}" href="{% url 'programs' %}"><i data-lucide="calendar-range"></i><span data-i18n="nav_plan">الخطة</span></a>
+        <a class="{% if section == 'record' or section == 'log' %}active{% endif %}" href="{% url 'workout_log' %}"><i data-lucide="circle-plus"></i><span data-i18n="nav_record">تسجيل</span></a>
+        <a class="{% if section == 'community' %}active{% endif %}" href="{% url 'community' %}"><i data-lucide="users-round"></i><span data-i18n="nav_community">المجتمع</span></a>
+        <a class="{% if section == 'profile' or section == 'progress' or section == 'records' or section == 'health' %}active{% endif %}" href="{% url 'profile' %}"><i data-lucide="user-round"></i><span data-i18n="nav_me">حسابي</span></a>
+      </nav>
+      {% if user.is_authenticated %}
+        <div class="side-secondary-links">
+          <a href="{% url 'coach' %}"><i data-lucide="message-circle-more"></i><span data-i18n="nav_coach">المدرب</span></a>
+          <a href="{% url 'nutrition' %}"><i data-lucide="utensils"></i><span data-i18n="nav_nutrition">التغذية</span></a>
+          <a href="{% url 'progress' %}"><i data-lucide="chart-no-axes-combined"></i><span data-i18n="nav_progress">التقدم</span></a>
+          <a href="{% url 'body_scan' %}"><i data-lucide="scan-line"></i><span data-i18n="nav_body_scan">مسح الجسم</span></a>
+          {% if user.is_staff %}<a href="{% url 'management:dashboard' %}"><i data-lucide="shield-check"></i><span data-i18n="management">الإدارة</span></a>{% endif %}
+        </div>
+      {% endif %}
+      {% if user.is_authenticated %}
+        <div class="side-card xp-card">
+          <strong>Level {{ profile.level|default:1 }}</strong>
+          <div class="xp-bar"><span style="width: {{ xp_pct|default:0 }}%"></span></div>
+          <span>{{ profile.xp|default:0 }} XP · 🔥 {{ profile.current_streak|default:0 }} <span data-i18n="day_label">يوم</span></span>
+        </div>
+      {% else %}
+        <div class="side-card">
+          <strong>iPhone Style UI</strong>
+          <span data-i18n="mobile_ui_note">Cards، blur، bottom tabs، وتجربة mobile-first.</span>
+        </div>
+      {% endif %}
+    </aside>
+
+    <main class="ios-main">
+      <header class="ios-topbar">
+        <button class="round-button hide-desktop" type="button" data-menu aria-label="القائمة"><i data-lucide="menu"></i></button>
+        <div>
+          <span class="mini-label">{% now "H:i" %} · Africa/Casablanca</span>
+          <h1>{% block page_title %}FitForge Pro{% endblock %}</h1>
+        </div>
+        <div class="topbar-actions">
+          <div class="language-switcher" aria-label="Language">
+            <button type="button" data-language="ar" aria-label="العربية">ع</button>
+            <button type="button" data-language="en" aria-label="English">EN</button>
+            <button type="button" data-language="fr" aria-label="Francais">FR</button>
+          </div>
+          {% if user.is_authenticated %}
+            <form method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button class="round-button" type="submit" aria-label="تسجيل الخروج"><i data-lucide="log-out"></i></button>
+            </form>
+          {% endif %}
+        </div>
+      </header>
+
+      {% if messages %}
+        <div class="messages">
+          {% for message in messages %}
+            <p>{{ message }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </main>
+
+    {% if user.is_authenticated %}
+      <nav class="bottom-tabs" aria-label="التنقل السفلي">
+        <a class="{% if section == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><i data-lucide="sun"></i><span data-i18n="tab_today">اليوم</span></a>
+        <a class="{% if section == 'programs' or section == 'workouts' %}active{% endif %}" href="{% url 'programs' %}"><i data-lucide="calendar-range"></i><span data-i18n="tab_plan">الخطة</span></a>
+        <a class="record-tab {% if section == 'record' or section == 'log' %}active{% endif %}" href="{% url 'workout_log' %}"><i data-lucide="plus"></i><span data-i18n="tab_record">تسجيل</span></a>
+        <a class="{% if section == 'community' %}active{% endif %}" href="{% url 'community' %}"><i data-lucide="users-round"></i><span data-i18n="tab_community">المجتمع</span></a>
+        <a class="{% if section == 'profile' %}active{% endif %}" href="{% url 'profile' %}"><i data-lucide="user"></i><span data-i18n="tab_me">حسابي</span></a>
+      </nav>
+    {% endif %}
+  </div>
+
+  {% if plan_reminder %}<span hidden data-plan-reminder data-reminder-date="{{ plan_reminder.date|date:'Y-m-d' }}" data-reminder-time="{{ plan_reminder.time }}" data-reminder-minutes="{{ plan_reminder.minutes }}" data-reminder-title-ar="{{ plan_reminder.title_ar }}" data-reminder-title-en="{{ plan_reminder.title_en }}" data-reminder-title-fr="{{ plan_reminder.title_fr }}"></span>{% endif %}
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="{% static 'core/app.js' %}?v=20260723-3"></script>
+  <script>if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("{% url 'service_worker' %}"));</script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

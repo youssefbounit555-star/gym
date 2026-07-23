@@ -1,0 +1,59 @@
+{% extends "core/base.html" %}
+{% block title %}Exercise Library{% endblock %}
+{% block page_title %}<span data-i18n="exercise_library_title">مكتبة التمارين</span>{% endblock %}
+{% block content %}
+  <section class="library-toolbar">
+    <form method="get" class="exercise-filter-form">
+      <label class="search-field"><i data-lucide="search"></i><input type="search" name="q" value="{{ query }}" placeholder="ابحث عن تمرين أو عضلة" data-i18n-placeholder="search_exercise"></label>
+      <select name="equipment" aria-label="المعدات">
+        <option value="" data-i18n="all_equipment">كل المعدات</option>
+        {% for option in equipment_options %}<option value="{{ option }}" {% if equipment == option %}selected{% endif %}>{{ option }}</option>{% endfor %}
+      </select>
+      <select name="muscle" aria-label="العضلة">
+        <option value="" data-i18n="all_muscles">كل العضلات</option>
+        {% for option in muscle_options %}<option value="{{ option.value }}" {% if muscle == option.value %}selected{% endif %} data-ar="{{ option.ar }}" data-en="{{ option.en }}" data-fr="{{ option.fr }}">{{ option.ar }}</option>{% endfor %}
+      </select>
+      <button class="ios-button primary" type="submit"><i data-lucide="sliders-horizontal"></i><span data-i18n="filter">تصفية</span></button>
+    </form>
+    <a class="ios-button" href="{% url 'programs' %}"><i data-lucide="calendar-check"></i><span data-i18n="view_my_program">عرض برنامجي</span></a>
+  </section>
+
+  <section class="exercise-grid library-grid">
+    {% for exercise in exercises_page %}
+      <article class="exercise-card library-card">
+        <div class="exercise-image-wrap">
+          <img src="{{ exercise.image_url }}" alt="{{ exercise.name_ar|default:exercise.name }}" loading="lazy">
+          <span class="pill">{{ exercise.equipment }}</span>
+        </div>
+        <div class="exercise-card-body">
+          <span class="mini-label" data-ar="{{ exercise.target_muscles }}" data-en="{{ exercise.target_muscles_en }}" data-fr="{{ exercise.target_muscles_fr }}">{{ exercise.target_muscles }}</span>
+          <h3 data-ar="{{ exercise.name_ar }}" data-en="{{ exercise.name }}" data-fr="{{ exercise.name_fr }}">{{ exercise.name_ar|default:exercise.name }}</h3>
+          <p data-ar="{{ exercise.instructions }}" data-en="{{ exercise.instructions_en }}" data-fr="{{ exercise.instructions_fr }}">{{ exercise.instructions }}</p>
+          <details>
+            <summary><i data-lucide="circle-help"></i><span data-i18n="technique_and_mistakes">الطريقة الصحيحة والأخطاء</span></summary>
+            <div class="technique-box">
+              <p><b data-i18n="correct_form">التنفيذ الصحيح</b><span data-ar="{{ exercise.instructions }}" data-en="{{ exercise.instructions_en }}" data-fr="{{ exercise.instructions_fr }}">{{ exercise.instructions }}</span></p>
+              <p class="mistake"><b data-i18n="avoid_this">تجنّب</b><span data-ar="{{ exercise.common_mistakes }}" data-en="{{ exercise.common_mistakes_en }}" data-fr="{{ exercise.common_mistakes_fr }}">{{ exercise.common_mistakes }}</span></p>
+            </div>
+          </details>
+          <a class="ios-button mini" href="{% url 'workout_log' %}?exercise={{ exercise.id }}"><i data-lucide="plus"></i><span data-i18n="log_this_exercise">سجّل هذا التمرين</span></a>
+        </div>
+      </article>
+    {% empty %}
+      <div class="empty-library"><i data-lucide="search-x"></i><p data-i18n="no_matching_exercises">لا توجد تمارين مطابقة. جرّب إزالة أحد الفلاتر.</p></div>
+    {% endfor %}
+  </section>
+
+  {% if exercises_page.has_other_pages %}
+    <div class="pagination">
+      {% if exercises_page.has_previous %}<a class="ios-button mini" href="?ex_page={{ exercises_page.previous_page_number }}&q={{ query }}&equipment={{ equipment }}&muscle={{ muscle }}" data-i18n="previous">السابق</a>{% endif %}
+      <span><span data-i18n="page">صفحة</span> {{ exercises_page.number }} / {{ exercises_page.paginator.num_pages }}</span>
+      {% if exercises_page.has_next %}<a class="ios-button mini" href="?ex_page={{ exercises_page.next_page_number }}&q={{ query }}&equipment={{ equipment }}&muscle={{ muscle }}" data-i18n="next">التالي</a>{% endif %}
+    </div>
+  {% endif %}
+
+  <section class="program-callout">
+    <div><span class="mini-label" data-i18n="complete_programs">برامج كاملة</span><h2 data-i18n="training_food_water">تدريب + أكل + ماء في مكان واحد</h2><p data-i18n="program_callout_text">اختر البرنامج المناسب وستجد تفاصيل كل يوم وكميات الوجبات ووقت الراحة.</p></div>
+    <a class="ios-button primary" href="{% url 'programs' %}"><span data-i18n="open_programs">فتح البرامج</span><i data-lucide="arrow-left"></i></a>
+  </section>
+{% endblock %}

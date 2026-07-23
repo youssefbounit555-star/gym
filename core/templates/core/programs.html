@@ -1,0 +1,307 @@
+{% extends "core/base.html" %}
+{% block title %}Training plan{% endblock %}
+{% block page_title %}<span data-i18n="programs_title">خطتي التدريبية</span>{% endblock %}
+{% block content %}
+  <section class="plan-builder-hero">
+    <div>
+      <span class="pill green"><i data-lucide="calendar-cog"></i><span data-i18n="personal_plan">خطة شخصية مرنة</span></span>
+      <h2 data-i18n="build_plan_title">ابنِ أسبوعك بالطريقة التي تناسبك</h2>
+      <p data-i18n="build_plan_text">اختر عدد الأيام، عضلات كل حصة، التمارين والآلات والوقت. تأجيل حصة لا يغيّر خطتك المعتادة للأسابيع القادمة.</p>
+    </div>
+    <div class="action-row">
+      <button class="ios-button primary" type="button" data-plan-builder-toggle>
+        <i data-lucide="{% if personal_program %}pencil{% else %}plus{% endif %}"></i>
+        <span data-i18n="{% if personal_program %}edit_my_plan{% else %}create_my_plan{% endif %}">{% if personal_program %}تعديل خطتي{% else %}إنشاء خطتي{% endif %}</span>
+      </button>
+      <a class="ios-button light" href="{% url 'workouts' %}"><i data-lucide="dumbbell"></i><span data-i18n="exercise_machine_library">مكتبة التمارين والآلات</span></a>
+    </div>
+  </section>
+
+  <section class="personal-plan-builder" data-plan-builder {% if personal_program %}hidden{% endif %}>
+    <div class="section-heading compact">
+      <div><span class="mini-label" data-i18n="plan_setup">إعداد الخطة</span><h2 data-i18n="design_week">صمّم أسبوعك التدريبي</h2></div>
+      {% if personal_program %}<button class="round-button" type="button" data-plan-builder-close aria-label="Close"><i data-lucide="x"></i></button>{% endif %}
+    </div>
+    <form method="post" action="{% url 'save_personal_plan' %}" data-personal-plan-form>
+      {% csrf_token %}
+      <input type="hidden" name="plan_payload" data-plan-payload>
+      <div class="plan-settings-grid">
+        <label><span data-i18n="plan_name">اسم الخطة</span><input type="text" data-plan-name maxlength="140" required></label>
+        <label><span data-i18n="training_days_week">كم يومًا تتمرن أسبوعيًا؟</span><select data-days-count>{% for number in "1234567" %}<option value="{{ number }}">{{ number }}</option>{% endfor %}</select></label>
+        <label class="reminder-toggle"><input type="checkbox" data-reminders-enabled><span><b data-i18n="remind_me">ذكّرني بموعد الحصة</b><small data-i18n="browser_notification_note">إشعار على هذا الجهاز أثناء فتح التطبيق</small></span></label>
+        <label><span data-i18n="reminder_before">التذكير قبل الموعد</span><select data-reminder-minutes><option value="0" data-i18n="at_workout_time">عند الموعد</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option><option value="1440">24 h</option></select></label>
+      </div>
+      <div class="builder-days" data-builder-days></div>
+      <div class="builder-footer">
+        <p><i data-lucide="info"></i><span data-i18n="equipment_auto_note">تظهر الآلة المطلوبة تلقائيًا مع كل تمرين من المكتبة.</span></p>
+        <button class="ios-button primary" type="submit"><i data-lucide="save"></i><span data-i18n="save_activate_plan">حفظ وتفعيل الخطة</span></button>
+      </div>
+    </form>
+  </section>
+
+  {% if personal_program %}
+    <section class="week-agenda">
+      <div class="section-heading">
+        <div>
+          <span class="mini-label" data-i18n="this_week">هذا الأسبوع</span>
+          <h2><span data-i18n="weekly_commitment">التزامك الأسبوعي</span> · {{ personal_program.days_per_week }} <span data-i18n="sessions">حصص</span></h2>
+          <p class="muted"><span data-local-date="{{ week_start|date:'Y-m-d' }}"></span> — <span data-local-date="{{ week_end|date:'Y-m-d' }}"></span></p>
+        </div>
+        {% if personal_program.reminders_enabled %}
+          <button class="ios-button reminder-permission" type="button" data-enable-reminders><i data-lucide="bell-ring"></i><span data-i18n="enable_reminders">تفعيل التذكيرات</span></button>
+        {% endif %}
+      </div>
+      <div class="week-event-list">
+        {% for event in week_events %}
+          <article class="week-event {% if event.is_today %}today{% endif %} status-{{ event.status }}"
+                   {% if personal_program.reminders_enabled and event.status != 'completed' and event.status != 'skipped' %}data-plan-reminder data-reminder-date="{{ event.scheduled_date|date:'Y-m-d' }}" data-reminder-time="{{ event.day.time }}" data-reminder-minutes="{{ personal_program.reminder_minutes }}" data-reminder-title-ar="{{ event.day.title_ar }}" data-reminder-title-en="{{ event.day.title_en }}" data-reminder-title-fr="{{ event.day.title_fr }}"{% endif %}>
+            <div class="event-date">
+              <b data-local-day="{{ event.scheduled_date|date:'Y-m-d' }}"></b>
+              <strong>{{ event.scheduled_date|date:"d" }}</strong>
+              <small data-local-month="{{ event.scheduled_date|date:'Y-m-d' }}"></small>
+            </div>
+            <div class="event-main">
+              <div class="event-title-row">
+                <div>
+                  <h3>{{ event.day.title_ar }}</h3>
+                  <p>{{ event.day.focus_ar }}</p>
+                </div>
+                <span class="event-time"><i data-lucide="clock-3"></i>{{ event.day.time }}</span>
+              </div>
+              <div class="event-meta">
+                <span><i data-lucide="dumbbell"></i>{{ event.day.exercises|length }} <span data-i18n="exercises_count">تمارين</span></span>
+                {% if event.is_postponed %}<span class="pill amber"><i data-lucide="calendar-clock"></i><span data-i18n="postponed">مؤجلة</span></span>{% endif %}
+                {% if event.status == 'completed' %}<span class="pill green"><i data-lucide="circle-check"></i><span data-i18n="completed">مكتملة</span></span>{% elif event.status == 'skipped' %}<span class="pill"><i data-lucide="circle-minus"></i><span data-i18n="missed_this_week">فائتة هذا الأسبوع</span></span>{% endif %}
+              </div>
+              <div class="event-actions">
+                {% if event.is_today and event.status != 'completed' and event.status != 'skipped' %}
+                  <form method="post" action="{% url 'start_live_workout' %}">{% csrf_token %}<input type="hidden" name="day" value="{{ event.day.day }}"><button class="ios-button mini primary" type="submit"><i data-lucide="play"></i><span data-i18n="start_session_now">ابدأ الحصة الآن</span></button></form>
+                {% endif %}
+                {% if event.status != 'completed' %}
+                  <form method="post" action="{% url 'update_plan_event' %}">{% csrf_token %}<input type="hidden" name="program_id" value="{{ personal_program.id }}"><input type="hidden" name="original_date" value="{{ event.original_date|date:'Y-m-d' }}"><input type="hidden" name="action" value="completed"><button class="ios-button mini primary" type="submit"><i data-lucide="check"></i><span data-i18n="mark_done">أنجزتها</span></button></form>
+                {% endif %}
+                {% if event.status != 'completed' and event.status != 'skipped' %}
+                  <details class="postpone-control"><summary class="ios-button mini"><i data-lucide="calendar-clock"></i><span data-i18n="postpone">تأجيل</span></summary><form method="post" action="{% url 'update_plan_event' %}">{% csrf_token %}<input type="hidden" name="program_id" value="{{ personal_program.id }}"><input type="hidden" name="original_date" value="{{ event.original_date|date:'Y-m-d' }}"><input type="hidden" name="action" value="postpone"><input type="date" name="scheduled_date" min="{{ today|date:'Y-m-d' }}" value="{{ event.scheduled_date|date:'Y-m-d' }}" required><button class="ios-button mini" type="submit" data-i18n="confirm">تأكيد</button></form></details>
+                  <form method="post" action="{% url 'update_plan_event' %}">{% csrf_token %}<input type="hidden" name="program_id" value="{{ personal_program.id }}"><input type="hidden" name="original_date" value="{{ event.original_date|date:'Y-m-d' }}"><input type="hidden" name="action" value="skipped"><button class="ios-button mini ghost" type="submit"><span data-i18n="could_not_train">لم أستطع</span></button></form>
+                {% endif %}
+                {% if event.status != 'scheduled' %}<form method="post" action="{% url 'update_plan_event' %}">{% csrf_token %}<input type="hidden" name="program_id" value="{{ personal_program.id }}"><input type="hidden" name="original_date" value="{{ event.original_date|date:'Y-m-d' }}"><input type="hidden" name="action" value="reset"><button class="ios-button mini ghost" type="submit" title="Reset"><i data-lucide="rotate-ccw"></i></button></form>{% endif %}
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+      <p class="week-rule"><i data-lucide="repeat-2"></i><span data-i18n="week_exception_note">التأجيل أو تفويت حصة يخص هذا الأسبوع فقط. سيعود جدولك المعتاد تلقائيًا في الأسبوع القادم.</span></p>
+    </section>
+  {% endif %}
+
+  <section class="section-heading plan-library-heading">
+    <div><span class="mini-label" data-i18n="my_and_ready_plans">خطتي والقوالب الجاهزة</span><h2 data-i18n="choose_or_customize">استخدم خطتك أو اختر برنامجًا جاهزًا</h2></div>
+  </section>
+  <section class="program-selector" aria-label="Plans">
+    {% for program in programs %}
+      <a class="program-choice {% if selected_program.id == program.id %}active{% endif %}" href="?program={{ program.id }}">
+        {% if program.image_url %}<img src="{{ program.image_url }}" alt="">{% else %}<span class="program-placeholder"><i data-lucide="calendar-range"></i></span>{% endif %}
+        <span>
+          <strong data-ar="{{ program.name }}" data-en="{{ program.name_en|default:program.name }}" data-fr="{{ program.name_fr|default:program.name }}">{{ program.name }}</strong>
+          <small>{{ program.days_per_week }} <span data-i18n="days_per_week">أيام أسبوعيًا</span></small>
+        </span>
+        {% if not program.is_template %}<i data-lucide="user-round" aria-label="Personal"></i>{% elif recommended_program.id == program.id %}<i data-lucide="sparkles" aria-label="Recommended"></i>{% endif %}
+      </a>
+    {% endfor %}
+  </section>
+
+  {% if selected_program %}
+    <section class="program-summary-card">
+      <div>
+        {% if not selected_program.is_template %}<span class="pill green"><i data-lucide="user-round-check"></i><span data-i18n="your_personal_plan">خطتك الشخصية</span></span>{% elif recommended_program.id == selected_program.id %}<span class="pill green" data-i18n="recommended_for_you">الأنسب لبياناتك</span>{% endif %}
+        <h2 data-ar="{{ selected_program.name }}" data-en="{{ selected_program.name_en|default:selected_program.name }}" data-fr="{{ selected_program.name_fr|default:selected_program.name }}">{{ selected_program.name }}</h2>
+        <p data-ar="{{ selected_program.description }}" data-en="{{ selected_program.description_en|default:selected_program.description }}" data-fr="{{ selected_program.description_fr|default:selected_program.description }}">{{ selected_program.description }}</p>
+      </div>
+      <div class="program-meta">
+        <span><i data-lucide="target"></i><b data-ar="{{ selected_program.goal }}" data-en="{{ selected_program.goal_en|default:selected_program.goal }}" data-fr="{{ selected_program.goal_fr|default:selected_program.goal }}">{{ selected_program.goal }}</b></span>
+        <span><i data-lucide="calendar-days"></i><b>{{ selected_program.days_per_week }}</b> <span data-i18n="training_days">أيام تدريب</span></span>
+        <span><i data-lucide="map-pin"></i><b>{{ selected_program.get_location_display }}</b></span>
+      </div>
+      <div class="action-row">
+        {% if profile.active_program_id == selected_program.id %}<span class="pill green"><i data-lucide="check"></i><span data-i18n="active_plan">الخطة النشطة</span></span>{% elif selected_program.is_template %}<form method="post">{% csrf_token %}<input type="hidden" name="program_id" value="{{ selected_program.id }}"><button class="ios-button" type="submit"><i data-lucide="check-circle"></i><span data-i18n="use_this_plan">استخدام هذه الخطة</span></button></form>{% endif %}
+        <a class="ios-button primary" href="{% url 'dashboard' %}"><i data-lucide="play"></i><span data-i18n="go_to_today">الانتقال إلى تمرين اليوم</span></a>
+      </div>
+    </section>
+
+    <section class="section-heading">
+      <div><span class="mini-label" data-i18n="weekly_schedule">الجدول الأسبوعي</span><h2 data-i18n="exercises_and_machines">التمارين والآلات لكل حصة</h2></div>
+      <a class="ios-button" href="{% url 'workouts' %}"><i data-lucide="library"></i><span data-i18n="open_library">فتح المكتبة</span></a>
+    </section>
+    <section class="plan-days">
+      {% for day in plan_days %}
+        <details class="plan-day" {% if forloop.first %}open{% endif %}>
+          <summary>
+            <span class="day-index">{{ forloop.counter }}</span>
+            <span><strong data-ar="{{ day.title_ar }}" data-en="{{ day.title_en }}" data-fr="{{ day.title_fr }}">{{ day.title_ar }}</strong><small data-ar="{{ day.focus_ar }}" data-en="{{ day.focus_en }}" data-fr="{{ day.focus_fr }}">{{ day.focus_ar }}</small></span>
+            {% if day.time %}<span class="plan-day-time"><i data-lucide="clock-3"></i>{{ day.time }}</span>{% endif %}<i data-lucide="chevron-down"></i>
+          </summary>
+          <div class="day-exercises">
+            {% for item in day.resolved_exercises %}
+              <article class="program-exercise-row">
+                <img src="{{ item.exercise.image_url }}" alt="">
+                <span><strong data-ar="{{ item.exercise.name_ar|default:item.exercise.name }}" data-en="{{ item.exercise.name }}" data-fr="{{ item.exercise.name_fr|default:item.exercise.name }}">{{ item.exercise.name_ar|default:item.exercise.name }}</strong><small><span data-ar="{{ item.exercise.target_muscles }}" data-en="{{ item.exercise.target_muscles_en|default:item.exercise.target_muscles }}" data-fr="{{ item.exercise.target_muscles_fr|default:item.exercise.target_muscles }}">{{ item.exercise.target_muscles }}</span> · <i data-lucide="settings-2"></i>{{ item.exercise.equipment }}</small></span>
+                <b>{{ item.sets }} <small data-i18n="sets_short">مجموعات</small></b><b>{{ item.reps }} <small data-i18n="reps_short">تكرار</small></b>{% if item.rest_seconds %}<b>{{ item.rest_seconds }}s <small data-i18n="rest_short">راحة</small></b>{% endif %}
+              </article>
+            {% empty %}<div class="rest-day"><i data-lucide="moon-star"></i><span data-i18n="recovery_message">تعافَ جيدًا وخذ يوم راحة.</span></div>{% endfor %}
+          </div>
+        </details>
+      {% endfor %}
+    </section>
+  {% endif %}
+
+  <div class="exercise-picker" data-exercise-picker hidden>
+    <div class="exercise-picker-panel">
+      <div class="section-heading compact"><div><span class="mini-label" data-i18n="exercise_machine_library">مكتبة التمارين والآلات</span><h2 data-i18n="add_exercises">أضف تمارين الحصة</h2></div><button class="round-button" type="button" data-picker-close aria-label="Close"><i data-lucide="x"></i></button></div>
+      <div class="picker-filters"><label class="search-field"><i data-lucide="search"></i><input type="search" data-picker-search placeholder="ابحث عن تمرين أو عضلة" data-i18n-placeholder="search_exercise"></label><select data-picker-equipment><option value="" data-i18n="all_equipment">كل المعدات</option></select></div>
+      <div class="picker-results" data-picker-results></div>
+    </div>
+  </div>
+  {{ exercise_catalog|json_script:"exercise-catalog-data" }}
+  {{ personal_plan_data|json_script:"personal-plan-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+  const catalog = JSON.parse(document.getElementById("exercise-catalog-data")?.textContent || "[]");
+  const saved = JSON.parse(document.getElementById("personal-plan-data")?.textContent || "{}");
+  const builder = document.querySelector("[data-plan-builder]");
+  const form = document.querySelector("[data-personal-plan-form]");
+  const daysHost = document.querySelector("[data-builder-days]");
+  const picker = document.querySelector("[data-exercise-picker]");
+  const pickerResults = document.querySelector("[data-picker-results]");
+  const dayKeys = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+  const arDays = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"];
+  const t = (key, fallback) => window.fitforgeTranslate?.(key) || fallback;
+  const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[character]));
+  let activeDay = 0;
+  let state = {
+    name: saved.is_new ? t("my_personal_plan", "خطتي الشخصية") : (saved.name || t("my_personal_plan", "خطتي الشخصية")),
+    days_per_week: Number(saved.days_per_week || 4),
+    reminders_enabled: saved.reminders_enabled !== false,
+    reminder_minutes: Number(saved.reminder_minutes ?? 30),
+    days: (saved.days || []).map((day) => ({
+      weekday: Number(day.weekday ?? (Number(day.day || 1) - 1)), time: day.time || "18:00",
+      title: day.title_ar || day.title_en || "", focus: day.focus_ar || day.focus_en || "",
+      exercises: (day.exercises || []).map((row) => Array.isArray(row)
+        ? { exercise_id: catalog.find((exercise) => exercise.name === row[0])?.id, sets: row[1], reps: row[2], rest_seconds: row[3] }
+        : { exercise_id: Number(row.exercise_id), sets: Number(row.sets || 3), reps: String(row.reps || "8-12"), rest_seconds: Number(row.rest_seconds ?? 90) }).filter((row) => row.exercise_id),
+    })),
+  };
+  while (state.days.length < state.days_per_week) {
+    const used = new Set(state.days.map((day) => day.weekday));
+    const weekday = [0, 2, 4, 6, 1, 3, 5].find((value) => !used.has(value)) ?? state.days.length;
+    state.days.push({ weekday, time: "18:00", title: "", focus: "", exercises: [] });
+  }
+
+  const exerciseName = (exercise) => {
+    const lang = window.fitforgeLanguage || "ar";
+    return lang === "en" ? exercise.name : lang === "fr" ? (exercise.name_fr || exercise.name) : (exercise.name_ar || exercise.name);
+  };
+  const muscleName = (exercise) => {
+    const lang = window.fitforgeLanguage || "ar";
+    return lang === "en" ? (exercise.target_muscles_en || exercise.target_muscles) : lang === "fr" ? (exercise.target_muscles_fr || exercise.target_muscles) : exercise.target_muscles;
+  };
+  const equipmentName = (equipment) => {
+    const key = { Barbell: "barbell", Dumbbells: "dumbbells", Dumbbell: "dumbbell", Cable: "cable", Machine: "machine", Bodyweight: "bodyweight" }[equipment];
+    return key ? t(key, equipment) : equipment;
+  };
+  const syncFromDom = () => {
+    if (!daysHost) return;
+    daysHost.querySelectorAll("[data-builder-day]").forEach((card, index) => {
+      if (!state.days[index]) return;
+      state.days[index].weekday = Number(card.querySelector("[data-day-weekday]").value);
+      state.days[index].time = card.querySelector("[data-day-time]").value;
+      state.days[index].title = card.querySelector("[data-day-title]").value.trim();
+      state.days[index].focus = card.querySelector("[data-day-focus]").value.trim();
+      card.querySelectorAll("[data-picked-exercise]").forEach((row, rowIndex) => {
+        const item = state.days[index].exercises[rowIndex];
+        if (!item) return;
+        item.sets = Number(row.querySelector("[data-exercise-sets]").value);
+        item.reps = row.querySelector("[data-exercise-reps]").value.trim();
+        item.rest_seconds = Number(row.querySelector("[data-exercise-rest]").value);
+      });
+    });
+  };
+  const renderDays = () => {
+    if (!daysHost) return;
+    daysHost.innerHTML = state.days.map((day, index) => {
+      const exercises = day.exercises.map((item, itemIndex) => {
+        const exercise = catalog.find((entry) => Number(entry.id) === Number(item.exercise_id));
+        if (!exercise) return "";
+        return `<div class="picked-exercise" data-picked-exercise><img src="${escapeHtml(exercise.image_url || "")}" alt=""><span class="picked-exercise-name"><b>${escapeHtml(exerciseName(exercise))}</b><small><i data-lucide="settings-2"></i>${escapeHtml(equipmentName(exercise.equipment))} · ${escapeHtml(muscleName(exercise))}</small></span><label><span>${t("sets_short", "مجموعات")}</span><input type="number" min="1" max="20" value="${item.sets || 3}" data-exercise-sets></label><label><span>${t("reps_short", "تكرار")}</span><input type="text" maxlength="30" value="${escapeHtml(item.reps || "8-12")}" data-exercise-reps></label><label><span>${t("rest_seconds", "الراحة/ث")}</span><input type="number" min="0" max="900" value="${item.rest_seconds ?? 90}" data-exercise-rest></label><button class="round-button remove-exercise" type="button" data-remove-exercise="${itemIndex}" aria-label="Remove"><i data-lucide="x"></i></button></div>`;
+      }).join("");
+      const options = dayKeys.map((key, value) => `<option value="${value}" ${day.weekday === value ? "selected" : ""}>${t(key, arDays[value])}</option>`).join("");
+      return `<article class="builder-day-card" data-builder-day><header><span class="day-index">${index + 1}</span><div><span class="mini-label">${t("training_day", "يوم التدريب")}</span><h3>${t(dayKeys[day.weekday], arDays[day.weekday])}</h3></div></header><div class="builder-day-fields"><label><span>${t("week_day", "اليوم")}</span><select data-day-weekday>${options}</select></label><label><span>${t("workout_time", "وقت التمرين")}</span><input type="time" value="${escapeHtml(day.time)}" data-day-time required></label><label><span>${t("session_name", "ماذا ستتمرن؟")}</span><input type="text" value="${escapeHtml(day.title)}" placeholder="${t("session_name_example", "مثال: صدر وترايسبس")}" data-day-title maxlength="160" required></label><label><span>${t("session_focus", "هدف الحصة")}</span><input type="text" value="${escapeHtml(day.focus)}" placeholder="${t("session_focus_example", "قوة، تضخيم، لياقة...")}" data-day-focus maxlength="180"></label></div><div class="picked-exercises">${exercises || `<p class="empty-picked">${t("choose_one_exercise", "اختر تمرينًا واحدًا على الأقل لهذه الحصة.")}</p>`}</div><button class="ios-button add-exercise-button" type="button" data-add-exercise="${index}"><i data-lucide="plus"></i>${t("add_from_library", "إضافة من مكتبة التمارين والآلات")}</button></article>`;
+    }).join("");
+    if (window.lucide) window.lucide.createIcons();
+  };
+  const renderPicker = () => {
+    if (!pickerResults) return;
+    const query = (document.querySelector("[data-picker-search]")?.value || "").toLocaleLowerCase();
+    const equipment = document.querySelector("[data-picker-equipment]")?.value || "";
+    const chosen = new Set((state.days[activeDay]?.exercises || []).map((item) => Number(item.exercise_id)));
+    const matches = catalog.filter((exercise) => (!equipment || exercise.equipment === equipment) && (!query || [exercise.name, exercise.name_ar, exercise.name_fr, exercise.target_muscles, exercise.target_muscles_en, exercise.target_muscles_fr, exercise.equipment].join(" ").toLocaleLowerCase().includes(query)));
+    pickerResults.innerHTML = matches.map((exercise) => `<button type="button" class="picker-exercise ${chosen.has(Number(exercise.id)) ? "selected" : ""}" data-pick-exercise="${exercise.id}" ${chosen.has(Number(exercise.id)) ? "disabled" : ""}><img src="${escapeHtml(exercise.image_url || "")}" alt=""><span><b>${escapeHtml(exerciseName(exercise))}</b><small>${escapeHtml(muscleName(exercise))}</small><em><i data-lucide="settings-2"></i>${escapeHtml(equipmentName(exercise.equipment))}</em></span><i data-lucide="${chosen.has(Number(exercise.id)) ? "check" : "plus"}"></i></button>`).join("") || `<p class="muted">${t("no_matching_exercises", "لا توجد تمارين مطابقة.")}</p>`;
+    if (window.lucide) window.lucide.createIcons();
+  };
+
+  document.querySelector("[data-plan-name]").value = state.name;
+  document.querySelector("[data-days-count]").value = String(state.days_per_week);
+  document.querySelector("[data-reminders-enabled]").checked = state.reminders_enabled;
+  document.querySelector("[data-reminder-minutes]").value = String(state.reminder_minutes);
+  const equipmentSelect = document.querySelector("[data-picker-equipment]");
+  const renderEquipmentOptions = () => {
+    if (!equipmentSelect) return;
+    const current = equipmentSelect.value;
+    equipmentSelect.innerHTML = `<option value="">${t("all_equipment", "كل المعدات")}</option>` + [...new Set(catalog.map((exercise) => exercise.equipment))].sort().map((equipment) => `<option value="${escapeHtml(equipment)}">${escapeHtml(equipmentName(equipment))}</option>`).join("");
+    equipmentSelect.value = current;
+  };
+  renderEquipmentOptions();
+  renderDays();
+
+  document.querySelector("[data-plan-builder-toggle]")?.addEventListener("click", () => { builder.hidden = false; builder.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  document.querySelector("[data-plan-builder-close]")?.addEventListener("click", () => { builder.hidden = true; });
+  document.querySelector("[data-days-count]")?.addEventListener("change", (event) => {
+    syncFromDom(); state.days_per_week = Number(event.target.value);
+    while (state.days.length < state.days_per_week) { const used = new Set(state.days.map((day) => day.weekday)); const weekday = [0, 2, 4, 6, 1, 3, 5].find((value) => !used.has(value)) ?? state.days.length; state.days.push({ weekday, time: "18:00", title: "", focus: "", exercises: [] }); }
+    state.days = state.days.slice(0, state.days_per_week); renderDays();
+  });
+  daysHost?.addEventListener("click", (event) => {
+    const add = event.target.closest("[data-add-exercise]"); const remove = event.target.closest("[data-remove-exercise]");
+    if (add) { syncFromDom(); activeDay = Number(add.dataset.addExercise); picker.hidden = false; renderPicker(); }
+    if (remove) { syncFromDom(); const card = remove.closest("[data-builder-day]"); const index = [...daysHost.children].indexOf(card); state.days[index].exercises.splice(Number(remove.dataset.removeExercise), 1); renderDays(); }
+  });
+  document.querySelector("[data-picker-close]")?.addEventListener("click", () => { picker.hidden = true; renderDays(); });
+  picker?.addEventListener("click", (event) => { if (event.target === picker) { picker.hidden = true; renderDays(); } const pick = event.target.closest("[data-pick-exercise]"); if (pick) { state.days[activeDay].exercises.push({ exercise_id: Number(pick.dataset.pickExercise), sets: 3, reps: "8-12", rest_seconds: 90 }); renderPicker(); } });
+  document.querySelector("[data-picker-search]")?.addEventListener("input", renderPicker);
+  document.querySelector("[data-picker-equipment]")?.addEventListener("change", renderPicker);
+  form?.addEventListener("submit", (event) => {
+    syncFromDom(); state.name = document.querySelector("[data-plan-name]").value.trim(); state.reminders_enabled = document.querySelector("[data-reminders-enabled]").checked; state.reminder_minutes = Number(document.querySelector("[data-reminder-minutes]").value);
+    if (state.days.some((day) => !day.title || !day.time || !day.exercises.length) || new Set(state.days.map((day) => day.weekday)).size !== state.days.length) { event.preventDefault(); alert(t("complete_plan_error", "أكمل كل يوم واختر أيامًا مختلفة وتمرينًا واحدًا على الأقل لكل حصة.")); return; }
+    document.querySelector("[data-plan-payload]").value = JSON.stringify(state);
+  });
+
+  const localizeDates = () => {
+    const locale = window.fitforgeLanguage === "fr" ? "fr-FR" : window.fitforgeLanguage === "en" ? "en-US" : "ar-MA";
+    document.querySelectorAll("[data-local-date]").forEach((element) => element.textContent = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${element.dataset.localDate}T12:00:00`)));
+    document.querySelectorAll("[data-local-day]").forEach((element) => element.textContent = new Intl.DateTimeFormat(locale, { weekday: "short" }).format(new Date(`${element.dataset.localDay}T12:00:00`)));
+    document.querySelectorAll("[data-local-month]").forEach((element) => element.textContent = new Intl.DateTimeFormat(locale, { month: "short" }).format(new Date(`${element.dataset.localMonth}T12:00:00`)));
+    renderEquipmentOptions(); renderDays();
+  };
+  localizeDates(); document.addEventListener("fitforge:languagechange", localizeDates);
+
+  document.querySelector("[data-enable-reminders]")?.addEventListener("click", async () => {
+    if (!("Notification" in window)) { alert(t("notifications_unsupported", "هذا المتصفح لا يدعم الإشعارات.")); return; }
+    const permission = await Notification.requestPermission();
+    if (permission === "granted") { window.fitforgeScheduleReminders?.(); alert(t("reminders_enabled_success", "تم تفعيل تذكيرات التمارين على هذا الجهاز.")); }
+  });
+  window.fitforgeScheduleReminders?.();
+})();
+</script>
+{% endblock %}

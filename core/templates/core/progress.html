@@ -1,0 +1,32 @@
+{% extends "core/base.html" %}
+{% block title %}قصة التقدم{% endblock %}
+{% block page_title %}<span data-i18n="progress_story_title">قصة التقدم</span>{% endblock %}
+{% block content %}
+  <section class="progress-story-hero">
+    <div><span class="pill green"><i data-lucide="trending-up"></i><span data-i18n="progress_story">قصة التقدم</span></span><h2 data-i18n="progress_story_heading">لا تراقب رقمًا واحدًا، اقرأ الاتجاه.</h2><p data-ar="{{ story.report_summary }}" data-en="{{ story.report_summary_en }}" data-fr="{{ story.report_summary_fr }}">{{ story.report_summary }}</p></div>
+    <button class="ios-button light" type="button" onclick="window.print()"><i data-lucide="file-down"></i><span data-i18n="print_report">طباعة التقرير</span></button>
+  </section>
+
+  <section class="progress-comparison-strip">
+    <article><span data-i18n="workouts_current_period">تمارين آخر 30 يومًا</span><strong>{{ story.current_workouts }}</strong>{% if story.workout_delta != None %}<small class="{% if story.workout_delta < 0 %}text-danger{% endif %}">{{ story.workout_delta }}% <span data-i18n="percent_vs_previous">مقابل السابق</span></small>{% endif %}</article>
+    <article><span data-i18n="volume_current_period">حجم التدريب</span><strong>{{ story.current_volume }} kg</strong>{% if story.volume_delta != None %}<small class="{% if story.volume_delta < 0 %}text-danger{% endif %}">{{ story.volume_delta }}% <span data-i18n="percent_vs_previous">مقابل السابق</span></small>{% endif %}</article>
+    <article><span data-i18n="weight_change">تغير الوزن</span><strong>{% if story.weight_change != None %}{{ story.weight_change }} kg{% else %}--{% endif %}</strong><small><span data-i18n="latest_measurements">آخر قياسات</span>: {{ story.measurements|length }}</small></article>
+    <article><span data-i18n="forecast">التوقع التقريبي</span><strong>{% if story.forecast %}{{ story.forecast.weeks }} أسبوع{% else %}--{% endif %}</strong><small>{% if story.forecast %}حتى {{ story.forecast.target }} kg{% else %}أضف هدف وزن وقياسين{% endif %}</small></article>
+  </section>
+
+  <section class="progress-charts-grid">
+    <article class="progress-chart-card"><div class="section-heading compact"><div><span class="mini-label" data-i18n="weight_trend">اتجاه الوزن</span><h2>kg</h2></div><span class="chart-range">90 يومًا</span></div><svg viewBox="0 0 640 180" role="img" aria-label="تطور الوزن"><polyline points="{{ story.weight_polyline }}" fill="none" stroke="#007aff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /></svg><div class="chart-values"><span>{% if story.weight_min %}{{ story.weight_min }} kg{% endif %}</span><span>{% if story.weight_max %}{{ story.weight_max }} kg{% endif %}</span></div></article>
+    <article class="progress-chart-card"><div class="section-heading compact"><div><span class="mini-label" data-i18n="fat_trend">نسبة الدهون</span><h2>%</h2></div><span class="chart-range">90 يومًا</span></div><svg viewBox="0 0 640 180" role="img" aria-label="تطور نسبة الدهون"><polyline points="{{ story.fat_polyline }}" fill="none" stroke="#34c759" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /></svg><div class="chart-values"><span>الأحدث أولًا في السجل</span><span>قياسات الجسم</span></div></article>
+    <article class="progress-chart-card wide"><div class="section-heading compact"><div><span class="mini-label" data-i18n="training_volume_trend">حجم التدريب</span><h2>kg × reps</h2></div><span class="chart-range">90 يومًا</span></div><svg viewBox="0 0 640 180" role="img" aria-label="تطور حجم التدريب"><polyline points="{{ story.volume_polyline }}" fill="none" stroke="#ff9500" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /></svg><div class="chart-values"><span>{{ story.previous_volume }} kg الشهر السابق</span><span>{{ story.current_volume }} kg هذا الشهر</span></div></article>
+  </section>
+
+  {% if comparison_scans|length > 1 %}
+    <section class="progress-section"><div class="section-heading compact"><div><span class="mini-label" data-i18n="photo_comparison">مقارنة الصور</span><h2 data-i18n="same_pose">قبل وبعد بنفس المرجع</h2></div><a class="ios-button mini" href="{% url 'body_scan' %}">Body Scan</a></div><div class="scan-comparison-grid">{% for scan in comparison_scans %}<article><img src="{{ scan.image.url }}" alt="Body scan"><span>{{ scan.created_at|date:"d/m/Y" }}</span><small>{{ scan.body_fat_estimate }}% · {{ scan.symmetry_score }}/100</small></article>{% endfor %}</div></section>
+  {% endif %}
+
+  <section class="progress-section timeline-section"><div class="section-heading compact"><div><span class="mini-label" data-i18n="timeline">الخط الزمني</span><h2 data-i18n="what_changed">ما الذي تغيّر؟</h2></div></div><div class="progress-timeline">{% for event in story.timeline %}<article><span class="timeline-dot {{ event.type }}"></span><time>{{ event.date|date:"d/m/Y" }}</time><div><b data-ar="{{ event.title }}" data-en="{{ event.title_en }}" data-fr="{{ event.title_fr }}">{{ event.title }}</b><p data-ar="{{ event.detail }}" data-en="{{ event.detail_en }}" data-fr="{{ event.detail_fr }}">{{ event.detail }}</p></div></article>{% empty %}<p class="muted" data-i18n="progress_empty">أضف قياسات أو سجّل حصة لتظهر قصتك هنا.</p>{% endfor %}</div></section>
+
+  <section class="progress-section measurement-editor"><div class="section-heading compact"><div><span class="mini-label" data-i18n="baseline">خط الأساس</span><h2 data-i18n="new_measurement">قياس جديد</h2></div></div><form method="post" class="ios-form measurement-form">{% csrf_token %}{{ form.as_p }}<button class="ios-button primary" type="submit"><i data-lucide="save"></i><span data-i18n="save_measurement">حفظ القياس</span></button></form></section>
+{% endblock %}
+
+{% block extra_js %}<script>document.querySelectorAll(".progress-chart-card svg polyline").forEach((line) => { if (!line.getAttribute("points")) line.setAttribute("points", "0,160 640,160"); });</script>{% endblock %}

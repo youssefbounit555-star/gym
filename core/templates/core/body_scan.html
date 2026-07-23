@@ -1,0 +1,90 @@
+{% extends "core/base.html" %}
+{% block title %}Body Scan{% endblock %}
+{% block page_title %}<span data-i18n="body_scan_title">مسح الجسم</span>{% endblock %}
+{% block content %}
+  <section class="body-scan-layout">
+    <article class="scan-capture-panel">
+      <div class="section-heading compact">
+        <div>
+          <span class="mini-label" data-i18n="new_scan">مسح جديد</span>
+          <h2 data-i18n="add_front_photo">أضف صورة أمامية</h2>
+        </div>
+        <i data-lucide="scan-line"></i>
+      </div>
+      <form method="post" enctype="multipart/form-data" class="scan-form">
+        {% csrf_token %}
+        <label class="body-photo-drop" for="id_image">
+          <img data-body-scan-preview alt="معاينة صورة الجسم" hidden>
+          <span data-body-scan-placeholder>
+            <i data-lucide="camera"></i>
+            <strong data-i18n="choose_body_photo">اختر صورة واضحة</strong>
+            <small data-i18n="photo_guidance">قف مستقيمًا، استخدم إضاءة جيدة وخلفية بسيطة.</small>
+          </span>
+        </label>
+        {{ form.image }}
+        {% if form.image.errors %}{{ form.image.errors }}{% endif %}
+        <div class="privacy-note"><i data-lucide="shield-check"></i><span data-i18n="photo_private">الصورة خاصة بحسابك وتُستخدم لمتابعة تقدمك فقط.</span></div>
+        <button class="ios-button primary full" type="submit"><i data-lucide="scan"></i><span data-i18n="analyze_and_save">حلّل واحفظ المسح</span></button>
+      </form>
+    </article>
+
+    <article class="scan-result-panel">
+      {% if scan %}
+        <div class="scan-result-header">
+          {% if scan.image %}<img src="{{ scan.image.url }}" alt="Body scan {{ scan.created_at|date:'Y-m-d' }}">{% endif %}
+          <div>
+            <span class="pill green"><i data-lucide="check-circle-2"></i><span data-i18n="analysis_complete">اكتمل التحليل</span></span>
+            <h2>{{ scan.created_at|date:"d/m/Y" }}</h2>
+            <p class="muted" data-i18n="estimated_analysis">تحليل تقديري مبني على قياساتك وتوازن سجل تمارينك.</p>
+          </div>
+        </div>
+        <div class="scan-metrics">
+          <div><i data-lucide="percent"></i><span data-i18n="body_fat_estimate">نسبة الدهون التقديرية</span><strong>{{ scan.body_fat_estimate }}%</strong></div>
+          <div><i data-lucide="axis-3d"></i><span data-i18n="balance_score">درجة التوازن</span><strong>{{ scan.symmetry_score }}/100</strong></div>
+          <div><i data-lucide="trending-up"></i><span data-i18n="strong_areas">المناطق الأقوى</span><strong>{{ scan.strong_muscles }}</strong></div>
+          <div><i data-lucide="crosshair"></i><span data-i18n="focus_areas">مناطق التركيز</span><strong>{{ scan.weak_muscles }}</strong></div>
+        </div>
+        <div class="improvement-plan">
+          <span><i data-lucide="list-checks"></i><b data-i18n="improvement_plan">خطة التحسين</b></span>
+          <p>{{ scan.improvement_plan }}</p>
+        </div>
+        <p class="medical-note"><i data-lucide="info"></i><span data-i18n="not_medical">هذه النتيجة تقديرية وليست تشخيصًا طبيًا أو بديلًا عن قياس مختص.</span></p>
+      {% else %}
+        <div class="empty-scan-result">
+          <i data-lucide="scan-face"></i>
+          <h2 data-i18n="first_scan_title">نتيجتك ستظهر هنا</h2>
+          <p data-i18n="first_scan_text">بعد رفع الصورة سنحفظ نقطة البداية ونقترح مناطق التركيز وخطة إعادة القياس.</p>
+        </div>
+      {% endif %}
+    </article>
+  </section>
+
+  {% if scans %}
+    <section class="section-heading history-heading">
+      <div><span class="mini-label" data-i18n="scan_history">سجل المسح</span><h2 data-i18n="compare_progress">قارن تقدمك مع الوقت</h2></div>
+    </section>
+    <section class="body-scan-history">
+      {% for item in scans %}
+        <a href="?scan={{ item.id }}" class="scan-history-item {% if scan.id == item.id %}active{% endif %}">
+          {% if item.image %}<img src="{{ item.image.url }}" alt="Body scan">{% endif %}
+          <span><strong>{{ item.created_at|date:"d/m/Y" }}</strong><small>{{ item.body_fat_estimate }}% · {{ item.symmetry_score }}/100</small></span>
+        </a>
+      {% endfor %}
+    </section>
+  {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+  <script>
+    const bodyScanInput = document.querySelector("[data-body-scan-input]");
+    const bodyScanPreview = document.querySelector("[data-body-scan-preview]");
+    const bodyScanPlaceholder = document.querySelector("[data-body-scan-placeholder]");
+    bodyScanInput?.addEventListener("change", () => {
+      const file = bodyScanInput.files?.[0];
+      if (!file || !bodyScanPreview) return;
+      bodyScanPreview.src = URL.createObjectURL(file);
+      bodyScanPreview.hidden = false;
+      if (bodyScanPlaceholder) bodyScanPlaceholder.hidden = true;
+    });
+  </script>
+{% endblock %}

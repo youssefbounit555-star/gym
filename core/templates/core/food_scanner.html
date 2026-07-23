@@ -1,0 +1,179 @@
+{% extends "core/base.html" %}
+{% block title %}AI Food Scanner{% endblock %}
+{% block page_title %}AI Food Scanner{% endblock %}
+{% block content %}
+  {% if not api_ready and request.user.is_staff %}
+    <section class="ios-card api-key-card">
+      <div>
+      <span class="pill" data-i18n="setup_required">إعداد مطلوب</span>
+      <h3 data-i18n="connect_nvidia">ربط NVIDIA API</h3>
+      <p class="muted" data-i18n="nvidia_key_note">أدخل مفتاح NVIDIA مرة واحدة ليتم حفظه في ملف .env المحلي وتشغيل تحليل الصور.</p>
+      </div>
+      <form method="post" class="api-key-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_api_key">
+        <input type="password" name="api_key" placeholder="nvapi-..." autocomplete="off" required>
+        <button class="ios-button primary" type="submit"><i data-lucide="key-round"></i><span data-i18n="save_key">حفظ المفتاح</span></button>
+      </form>
+    </section>
+  {% elif not api_ready %}
+    <section class="ios-card"><p class="muted" data-i18n="analysis_not_configured">خدمة التحليل غير مهيأة بعد. تواصل مع مشرف الموقع لتفعيلها.</p></section>
+  {% endif %}
+
+  <section class="ios-grid two food-scanner-grid">
+    <article class="ios-card scanner-camera-card">
+      <div class="card-title">
+      <h3 data-i18n="capture_meal">تصوير الوجبة</h3>
+        {% if api_ready %}
+          <span class="pill green" data-i18n="ai_connected">AI متصل</span>
+        {% else %}
+          <span class="pill" data-i18n="ai_disconnected">AI غير متصل</span>
+        {% endif %}
+      </div>
+
+      <div class="camera-frame">
+        <video id="camera-stream" autoplay playsinline hidden></video>
+        <img id="scan-preview" {% if scan and scan.image %}src="{{ scan.image.url }}"{% else %}hidden{% endif %} alt="meal preview">
+        <div class="camera-placeholder" id="camera-placeholder" {% if scan and scan.image %}hidden{% endif %}>
+          <i data-lucide="camera"></i>
+          <strong>Meal Photo</strong>
+        </div>
+      </div>
+
+      <form method="post" enctype="multipart/form-data" class="ios-form scanner-upload-form" id="scan-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="analyze">
+        <input id="scan-image-input" type="file" name="image" accept="image/*" capture="environment" required hidden>
+        <div class="action-row">
+        <button class="ios-button" type="button" id="start-camera"><i data-lucide="camera"></i><span data-i18n="camera">كاميرا</span></button>
+        <button class="ios-button" type="button" id="capture-photo" hidden><i data-lucide="circle"></i><span data-i18n="capture">التقاط</span></button>
+        <label class="ios-button" for="scan-image-input"><i data-lucide="upload"></i><span data-i18n="upload_photo">رفع صورة</span></label>
+        <button class="ios-button primary" type="submit" id="analyze-button"><i data-lucide="sparkles"></i><span data-i18n="analyze">تحليل</span></button>
+        </div>
+        <p class="muted scanner-status" id="scanner-status">
+        {% if api_ready %}<span data-i18n="ready_to_analyze">جاهز للتحليل.</span>{% else %}<span data-i18n="add_api_key_note">أضف NVIDIA_API_KEY في .env لتفعيل التحليل الذكي.</span>{% endif %}
+        </p>
+      </form>
+    </article>
+
+    <article class="ios-card scanner-result-card">
+      <div class="card-title">
+      <h3 data-i18n="result">النتيجة</h3>
+        {% if scan %}<span>{{ scan.accuracy }}%</span>{% endif %}
+      </div>
+      {% if scan and result_form %}
+        <form method="post" class="ios-form">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add_to_today">
+          <input type="hidden" name="scan_id" value="{{ scan.id }}">
+          {{ result_form.as_p }}
+          <button class="ios-button primary full" type="submit"><i data-lucide="plus"></i>Add to Today</button>
+        </form>
+      {% else %}
+        <div class="empty-result">
+          <i data-lucide="utensils"></i>
+        <strong data-i18n="no_result">لا توجد نتيجة بعد</strong>
+        </div>
+      {% endif %}
+    </article>
+  </section>
+
+  <section class="ios-card">
+    <div class="card-title">
+      <h3 data-i18n="recent_analyses">آخر التحليلات</h3>
+      <a href="{% url 'nutrition' %}">Nutrition</a>
+    </div>
+    <div class="scan-history">
+      {% for item in latest_scans %}
+        <article>
+          {% if item.image %}<img src="{{ item.image.url }}" alt="{{ item.detected_foods|default:'meal' }}">{% endif %}
+          <strong>{{ item.detected_foods|default:"وجبة مصورة" }}</strong>
+          <span>{{ item.calories }} kcal · {{ item.protein }}g protein</span>
+        </article>
+      {% empty %}
+        <p class="muted" data-i18n="no_saved_analyses">لا توجد تحليلات محفوظة.</p>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}
+
+{% block extra_js %}
+  <script>
+    const video = document.getElementById("camera-stream");
+    const preview = document.getElementById("scan-preview");
+    const placeholder = document.getElementById("camera-placeholder");
+    const input = document.getElementById("scan-image-input");
+    const startButton = document.getElementById("start-camera");
+    const captureButton = document.getElementById("capture-photo");
+    const statusText = document.getElementById("scanner-status");
+    const form = document.getElementById("scan-form");
+    const analyzeButton = document.getElementById("analyze-button");
+    let stream = null;
+
+    function setStatus(text) {
+      if (statusText) statusText.textContent = text;
+    }
+
+    function stopCamera() {
+      if (!stream) return;
+      stream.getTracks().forEach((track) => track.stop());
+      stream = null;
+    }
+
+    function showPreview(file) {
+      if (!file) return;
+      preview.src = URL.createObjectURL(file);
+      preview.hidden = false;
+      placeholder.hidden = true;
+      video.hidden = true;
+      setStatus(window.fitforgeTranslate?.("image_ready") || "الصورة جاهزة للتحليل.");
+    }
+
+    input.addEventListener("change", () => showPreview(input.files[0]));
+
+    startButton.addEventListener("click", async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        input.click();
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        });
+        video.srcObject = stream;
+        video.hidden = false;
+        preview.hidden = true;
+        placeholder.hidden = true;
+        captureButton.hidden = false;
+        setStatus(window.fitforgeTranslate?.("camera_open") || "الكاميرا مفتوحة.");
+      } catch (error) {
+        input.click();
+      }
+    });
+
+    captureButton.addEventListener("click", () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth || 1280;
+      canvas.height = video.videoHeight || 720;
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        const file = new File([blob], "meal-photo.jpg", { type: "image/jpeg" });
+        const data = new DataTransfer();
+        data.items.add(file);
+        input.files = data.files;
+        showPreview(file);
+        stopCamera();
+        captureButton.hidden = true;
+      }, "image/jpeg", 0.9);
+    });
+
+    form.addEventListener("submit", () => {
+      analyzeButton.disabled = true;
+      setStatus(window.fitforgeTranslate?.("analyzing") || "جاري التحليل...");
+      stopCamera();
+    });
+
+    window.addEventListener("beforeunload", stopCamera);
+  </script>
+{% endblock %}

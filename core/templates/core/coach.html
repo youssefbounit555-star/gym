@@ -1,0 +1,47 @@
+{% extends "core/base.html" %}
+{% block title %}مدرب FitForge{% endblock %}
+{% block page_title %}<span data-i18n="coach_title">مدربك</span>{% endblock %}
+{% block content %}
+  <section class="coach-shell">
+    <header class="coach-header">
+      <span class="coach-mark"><i data-lucide="brain-circuit"></i></span>
+      <div><h2 data-i18n="data_coach_title">مدرب يفهم سجلك</h2><p data-i18n="data_coach_subtitle">الإجابات مبنية على تمارينك ووجباتك وقياساتك وجاهزيتك.</p></div>
+      <span class="pill green"><i data-lucide="shield-check"></i><span data-i18n="private_data">بياناتك خاصة</span></span>
+    </header>
+
+    <div class="coach-quick-prompts">
+      <button type="button" data-coach-prompt data-ar="لماذا لم يتحسن تمرين الصدر لدي؟" data-en="Why has my chest training stopped improving?" data-fr="Pourquoi mes pectoraux ne progressent-ils plus ?">لماذا لم يتحسن تمرين الصدر لدي؟</button>
+      <button type="button" data-coach-prompt data-ar="ماذا آكل لإكمال هدفي اليوم؟" data-en="What should I eat to complete today's target?" data-fr="Que manger pour atteindre mon objectif aujourd'hui ?">ماذا آكل لإكمال هدفي اليوم؟</button>
+      <button type="button" data-coach-prompt data-ar="هل أحتاج إلى تخفيف التمرين هذا الأسبوع؟" data-en="Do I need a deload week?" data-fr="Ai-je besoin d'une semaine allegee ?">هل أحتاج إلى تخفيف التمرين هذا الأسبوع؟</button>
+    </div>
+
+    <section class="coach-thread" data-coach-thread>
+      {% for item in conversations %}
+        <article class="coach-message user-message"><span>{{ item.prompt }}</span><small>{{ item.created_at|date:"H:i" }}</small></article>
+        <article class="coach-message assistant-message"><span class="coach-mini-avatar"><i data-lucide="sparkles"></i></span><div><p data-ar="{{ item.response_ar }}" data-en="{{ item.response_en }}" data-fr="{{ item.response_fr }}">{{ item.response_ar }}</p><small>FitForge · {{ item.created_at|date:"H:i" }}</small></div></article>
+      {% empty %}
+        <div class="coach-empty"><i data-lucide="messages-square"></i><h3 data-i18n="coach_empty_title">ابدأ بسؤال حقيقي عن أدائك</h3><p data-i18n="coach_empty_text">يمكنني مقارنة حجم التدريب، أفضل الأوزان، أهداف الغذاء ودرجة الاستشفاء.</p></div>
+      {% endfor %}
+    </section>
+
+    <form method="post" class="coach-composer">
+      {% csrf_token %}
+      {{ form.prompt }}
+      <button type="submit" class="round-button" aria-label="إرسال"><i data-lucide="send"></i></button>
+    </form>
+  </section>
+{% endblock %}
+
+{% block extra_js %}
+  <script>
+    const coachInput = document.querySelector("[name=prompt]");
+    document.querySelectorAll("[data-coach-prompt]").forEach((button) => {
+      button.addEventListener("click", () => {
+        coachInput.value = button.textContent.trim();
+        coachInput.focus();
+      });
+    });
+    const thread = document.querySelector("[data-coach-thread]");
+    if (thread) thread.scrollTop = thread.scrollHeight;
+  </script>
+{% endblock %}

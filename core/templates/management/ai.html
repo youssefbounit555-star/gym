@@ -1,0 +1,7 @@
+{% extends "management/base.html" %}
+{% block title %}مركز AI · إدارة FitForge{% endblock %}
+{% block page_title %}مركز الذكاء الاصطناعي{% endblock %}
+{% block content %}
+  <section class="management-metrics"><article><span>طلبات ناجحة · 30 يومًا</span><strong>{{ success_count }}</strong></article><article><span>طلبات فاشلة</span><strong>{{ failed_count }}</strong></article><article><span>تكلفة تقديرية</span><strong>${{ estimated_cost }}</strong></article><article><span>الأنواع</span><strong>{{ by_type|length }}</strong></article></section>
+  <section class="management-panel"><div class="management-section-title"><div><span class="mini-label">لا تعرض مفاتيح API</span><h2>سجل الطلبات</h2></div></div><div class="management-table-wrap"><table class="management-table"><thead><tr><th>الوقت</th><th>النوع</th><th>المزود / النموذج</th><th>المستخدم</th><th>الحالة</th><th>المدة</th><th>الخطأ</th></tr></thead><tbody>{% for item in logs %}<tr><td>{{ item.created_at|date:"d/m H:i" }}</td><td>{{ item.request_type }}</td><td>{{ item.provider }} / {{ item.model_name }}</td><td>{{ item.user.username|default:"--" }}</td><td><span class="status-badge {% if item.status == 'success' %}success{% elif item.status == 'failed' %}danger{% endif %}">{{ item.get_status_display }}</span></td><td>{{ item.duration_ms }} ms</td><td>{{ item.error_message|default:"--" }}</td></tr>{% empty %}<tr><td colspan="7">لا توجد طلبات مسجلة بعد.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

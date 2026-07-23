@@ -1,0 +1,235 @@
+{% load static %}
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111114">
+  <title>{{ session.title }} · FitForge</title>
+  <link rel="stylesheet" href="{% static 'core/styles.css' %}">
+</head>
+<body class="live-workout-body">
+  <header class="live-topbar">
+    <a class="round-button" href="{% url 'dashboard' %}" aria-label="العودة"><i data-lucide="x"></i></a>
+    <div><span data-i18n="live_session">الحصة المباشرة</span><strong>{{ session.title }}</strong></div>
+    <div class="live-topbar-actions">
+      <div class="language-switcher" aria-label="Language">
+        <button type="button" data-language="ar" aria-label="العربية">ع</button>
+        <button type="button" data-language="en" aria-label="English">EN</button>
+        <button type="button" data-language="fr" aria-label="Francais">FR</button>
+      </div>
+      {% if session.status == "active" %}
+        <form method="post" action="{% url 'finish_live_workout' session.id %}" onsubmit="return confirm(window.fitforgeTranslate?.('finish_confirm') || 'إنهاء الحصة وحفظ النتائج؟')">
+          {% csrf_token %}
+          <button class="ios-button primary" type="submit"><i data-lucide="check"></i><span data-i18n="finish_session">إنهاء</span></button>
+        </form>
+      {% else %}
+        <span class="pill green" data-i18n="completed">مكتملة</span>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="live-workout-main">
+    <section class="live-session-summary">
+      <div><span data-i18n="workout_progress">التقدم</span><strong><b data-completed-count>0</b> / {{ session_exercises|length }} <span data-i18n="exercises_count">تمارين</span></strong></div>
+      <div><span data-i18n="readiness">الجاهزية</span><strong>{% if session.readiness %}{{ session.readiness.score }}/100{% else %}--{% endif %}</strong></div>
+      <div><span data-i18n="session_volume">حجم الحصة</span><strong><b data-session-volume>{{ session.total_volume|floatformat:0 }}</b> kg</strong></div>
+      <div class="connection-state" data-connection-state><i data-lucide="wifi"></i><strong data-i18n="connected">متصل</strong></div>
+    </section>
+
+    {% if session_exercises %}
+      <section class="live-exercise-stack">
+        {% for item in session_exercises %}
+          <article class="live-exercise" data-live-exercise="{{ item.id }}" data-rest="{{ item.rest_seconds }}" data-target-sets="{{ item.target_sets }}">
+            <header class="live-exercise-header">
+              <div class="live-exercise-media">
+                <img src="{{ item.exercise.image_url }}" alt="{{ item.exercise.name }}">
+                <span>{{ forloop.counter }}</span>
+              </div>
+              <div class="live-exercise-title">
+                <span class="mini-label" data-ar="{{ item.exercise.target_muscles }}" data-en="{{ item.exercise.target_muscles_en|default:item.exercise.target_muscles }}" data-fr="{{ item.exercise.target_muscles_fr|default:item.exercise.target_muscles }}">{{ item.exercise.target_muscles }}</span>
+                <h2 data-ar="{{ item.exercise.name_ar|default:item.exercise.name }}" data-en="{{ item.exercise.name }}" data-fr="{{ item.exercise.name_fr|default:item.exercise.name }}">{{ item.exercise.name_ar|default:item.exercise.name }}</h2>
+                <p>{{ item.target_sets }} <span data-i18n="sets_short">مجموعات</span> · {{ item.target_reps }} <span data-i18n="reps_short">تكرار</span> · <span data-i18n="rest_short">راحة</span> {{ item.rest_seconds }} <span data-i18n="seconds">ثانية</span></p>
+              </div>
+              <div class="live-exercise-actions">
+                {% if item.exercise.video_url %}<a class="round-button" href="{{ item.exercise.video_url }}" target="_blank" rel="noopener" title="فيديو الحركة"><i data-lucide="circle-play"></i></a>{% endif %}
+                {% if session.status == "active" %}
+                  <form method="post" action="{% url 'swap_live_exercise' session.id item.id %}">
+                    {% csrf_token %}
+                    <button class="round-button" type="submit" title="الجهاز غير متاح"><i data-lucide="replace"></i></button>
+                  </form>
+                {% endif %}
+              </div>
+            </header>
+
+            <div class="previous-performance">
+              <span><i data-lucide="history"></i><span data-i18n="previous_session">الحصة الماضية</span></span>
+              {% if item.previous_log %}<strong>{{ item.previous_log.weight_kg }} kg · {{ item.previous_log.sets }}×{{ item.previous_log.reps }}</strong>{% else %}<strong data-i18n="first_log">أول تسجيل</strong>{% endif %}
+              <span><span data-i18n="proposed">المقترح</span> <b>{{ item.suggested_weight }} kg</b></span>
+            </div>
+
+            <div class="live-set-list" data-set-list>
+              <div class="live-set-row live-set-heading"><span data-i18n="set_label">المجموعة</span><span data-i18n="weight_label">الوزن</span><span data-i18n="repetitions">التكرارات</span><span>RPE</span><span></span></div>
+              {% for set in item.sets.all %}
+                <div class="live-set-row completed"><span>{{ set.set_number }}</span><b>{{ set.weight_kg }}</b><b>{{ set.reps }}</b><span>{{ set.rpe|default:"--" }}</span><i data-lucide="check"></i></div>
+              {% endfor %}
+            </div>
+
+            {% if session.status == "active" %}
+              <form class="quick-set-form" data-set-form>
+                <input type="hidden" name="session_exercise_id" value="{{ item.id }}">
+                <input type="hidden" name="set_number" value="{{ item.next_set_number }}" data-set-number>
+                <label><span><span data-i18n="weight_label">الوزن</span> kg</span><input type="number" name="weight_kg" min="0" max="1000" step="0.5" value="{{ item.suggested_weight }}" required></label>
+                <label><span data-i18n="repetitions">التكرارات</span><input type="number" name="reps" min="1" max="500" value="10" required></label>
+                <label><span>RPE</span><input type="number" name="rpe" min="1" max="10" step="0.5" placeholder="--"></label>
+                <button class="complete-set-button" type="submit"><i data-lucide="check"></i><span data-i18n="save_set">حفظ المجموعة</span></button>
+              </form>
+              <p class="projected-pr" data-pr-notice hidden><i data-lucide="trophy"></i><span data-i18n="projected_pr">هذه المجموعة تتجاوز رقمك الحالي</span></p>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </section>
+    {% else %}
+      <section class="live-recovery-empty"><i data-lucide="heart-pulse"></i><h2 data-i18n="today_recovery_plan">خطة اليوم تعافٍ</h2><p data-i18n="recovery_no_weights">درجة جاهزيتك أو يوم البرنامج لا يتطلبان مقاومة ثقيلة. امشِ 20 دقيقة وسجّل الماء والنوم.</p><a class="ios-button primary" href="{% url 'dashboard' %}" data-i18n="back_to_today">العودة إلى اليوم</a></section>
+    {% endif %}
+  </main>
+
+  <aside class="rest-timer" data-rest-timer hidden>
+    <span data-i18n="rest_time">وقت الراحة</span>
+    <strong data-timer-value>01:30</strong>
+    <div><button type="button" data-timer-minus>-15</button><button type="button" data-timer-skip data-i18n="skip">تخطي</button><button type="button" data-timer-plus>+15</button></div>
+  </aside>
+
+  <div class="live-toast" data-live-toast hidden></div>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="{% static 'core/app.js' %}"></script>
+  <script>
+    if (window.lucide) window.lucide.createIcons();
+    const SET_URL = "{% url 'log_live_set' session.id %}";
+    const CSRF_TOKEN = document.querySelector('[name="csrfmiddlewaretoken"]')?.value || "{{ csrf_token }}";
+    const QUEUE_KEY = "fitforge-live-sets-{{ session.id }}";
+    const timerPanel = document.querySelector("[data-rest-timer]");
+    const timerValue = document.querySelector("[data-timer-value]");
+    const toast = document.querySelector("[data-live-toast]");
+    let timerSeconds = 0;
+    let timerHandle = null;
+
+    function notify(message) {
+      toast.textContent = message;
+      toast.hidden = false;
+      setTimeout(() => { toast.hidden = true; }, 2600);
+    }
+
+    function renderTimer() {
+      timerValue.textContent = `${String(Math.floor(timerSeconds / 60)).padStart(2, "0")}:${String(timerSeconds % 60).padStart(2, "0")}`;
+    }
+
+    function startTimer(seconds) {
+      clearInterval(timerHandle);
+      timerSeconds = Number(seconds) || 90;
+      timerPanel.hidden = false;
+      renderTimer();
+      timerHandle = setInterval(() => {
+        timerSeconds -= 1;
+        renderTimer();
+        if (timerSeconds <= 0) {
+          clearInterval(timerHandle);
+          timerPanel.hidden = true;
+          notify(window.fitforgeTranslate?.("rest_finished") || "انتهى وقت الراحة");
+          if (navigator.vibrate) navigator.vibrate([180, 80, 180]);
+        }
+      }, 1000);
+    }
+
+    document.querySelector("[data-timer-minus]")?.addEventListener("click", () => { timerSeconds = Math.max(0, timerSeconds - 15); renderTimer(); });
+    document.querySelector("[data-timer-plus]")?.addEventListener("click", () => { timerSeconds += 15; renderTimer(); });
+    document.querySelector("[data-timer-skip]")?.addEventListener("click", () => { clearInterval(timerHandle); timerPanel.hidden = true; });
+
+    function queuedSets() {
+      try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); } catch (_) { return []; }
+    }
+
+    function updateConnection() {
+      const state = document.querySelector("[data-connection-state]");
+      if (!state) return;
+      state.classList.toggle("offline", !navigator.onLine);
+      state.querySelector("strong").textContent = navigator.onLine
+        ? (window.fitforgeTranslate?.("connected") || "متصل")
+        : (window.fitforgeTranslate?.("offline") || "دون اتصال");
+    }
+
+    async function sendSet(payload) {
+      const response = await fetch(SET_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) throw new Error("save-failed");
+      return response.json();
+    }
+
+    async function syncQueue() {
+      const queue = queuedSets();
+      if (!navigator.onLine || !queue.length) return;
+      const remaining = [];
+      for (const payload of queue) {
+        try { await sendSet(payload); } catch (_) { remaining.push(payload); }
+      }
+      localStorage.setItem(QUEUE_KEY, JSON.stringify(remaining));
+      if (!remaining.length) notify(window.fitforgeTranslate?.("sync_complete") || "تمت مزامنة المجموعات المحفوظة دون اتصال");
+    }
+
+    function appendSet(form, payload, pending = false) {
+      const exercise = form.closest("[data-live-exercise]");
+      const list = exercise.querySelector("[data-set-list]");
+      const row = document.createElement("div");
+      row.className = `live-set-row completed${pending ? " pending" : ""}`;
+      row.innerHTML = `<span>${payload.set_number}</span><b>${payload.weight_kg}</b><b>${payload.reps}</b><span>${payload.rpe || "--"}</span><span>${pending ? (window.fitforgeTranslate?.("waiting_sync") || "بانتظار المزامنة") : "✓"}</span>`;
+      list.appendChild(row);
+      form.querySelector("[data-set-number]").value = Number(payload.set_number) + 1;
+      const completedExercises = [...document.querySelectorAll("[data-live-exercise]")].filter((item) => item.querySelectorAll(".live-set-row.completed").length >= Number(item.dataset.targetSets)).length;
+      const completedCounter = document.querySelector("[data-completed-count]");
+      if (completedCounter) completedCounter.textContent = completedExercises;
+    }
+
+    document.querySelectorAll("[data-set-form]").forEach((form) => {
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const data = new FormData(form);
+        const payload = Object.fromEntries(data.entries());
+        const button = form.querySelector("button[type=submit]");
+        button.disabled = true;
+        try {
+          const result = await sendSet(payload);
+          appendSet(form, payload);
+          document.querySelector("[data-session-volume]").textContent = Math.round(result.session_volume);
+          const notice = form.parentElement.querySelector("[data-pr-notice]");
+          if (notice) notice.hidden = !result.projected_pr;
+          notify(window.fitforgeTranslate?.("set_saved") || "حُفظت المجموعة");
+        } catch (_) {
+          const queue = queuedSets();
+          queue.push(payload);
+          localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+          appendSet(form, payload, true);
+          notify(window.fitforgeTranslate?.("set_queued") || "حُفظت على الجهاز وستتزامن عند عودة الاتصال");
+        } finally {
+          button.disabled = false;
+          startTimer(form.closest("[data-live-exercise]").dataset.rest);
+        }
+      });
+    });
+
+    window.addEventListener("online", () => { updateConnection(); syncQueue(); });
+    window.addEventListener("offline", updateConnection);
+    document.addEventListener("fitforge:languagechange", updateConnection);
+    updateConnection();
+    document.querySelectorAll("[data-live-exercise]").forEach((item) => {
+      if (item.querySelectorAll(".live-set-row.completed").length >= Number(item.dataset.targetSets)) item.classList.add("exercise-complete");
+    });
+    const initialCompleted = [...document.querySelectorAll("[data-live-exercise]")].filter((item) => item.querySelectorAll(".live-set-row.completed").length >= Number(item.dataset.targetSets)).length;
+    const initialCounter = document.querySelector("[data-completed-count]");
+    if (initialCounter) initialCounter.textContent = initialCompleted;
+    syncQueue();
+  </script>
+</body>
+</html>
