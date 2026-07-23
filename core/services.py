@@ -265,7 +265,9 @@ def suggested_weight_for_log(log):
 # ---------------------------------------------------------------------------
 
 FOOD_SCAN_PROMPT = """
-حلل صورة الوجبة وأرجع JSON فقط بدون markdown.
+أنت خبير متخصص في التعرف على الأطعمة وتحليل القيم الغذائية.
+
+حلل صورة الوجبة. يجب أن يكون ردك كائن JSON واحداً فقط، من دون Markdown أو شرح أو نص قبل/بعد الكائن.
 استخدم المفاتيح التالية:
 detected_foods: string
 calories: integer
@@ -280,12 +282,34 @@ accuracy: integer من 0 إلى 100
 """
 
 
-def _extract_json_object(text):
-    start = text.find("{")
-    end = text.rfind("}")
-    if start == -1 or end == -1 or end <= start:
+def _extract_json_object(content):
+    """Extract the first JSON object from common chat-completion content shapes."""
+    required_fields = {"detected_foods", "calories", "protein", "carbs", "fat"}
+    if isinstance(content, dict) and required_fields.intersection(content):
+        return content
+
+    if isinstance(content, list):
+        content = "".join(
+            str(part.get("text", "")) if isinstance(part, dict) else str(part)
+            for part in content
+        )
+    elif isinstance(content, dict):
+        content = content.get("text") or content.get("content") or ""
+
+    if not isinstance(content, str):
         raise ValueError("لم يرجع نموذج الذكاء الاصطناعي JSON صالحاً.")
-    return json.loads(text[start:end + 1])
+
+    decoder = json.JSONDecoder()
+    for index, character in enumerate(content):
+        if character != "{":
+            continue
+        try:
+            parsed, _ = decoder.raw_decode(content[index:])
+        except json.JSONDecodeError:
+            continue
+        if isinstance(parsed, dict):
+            return parsed
+    raise ValueError("لم يرجع نموذج الذكاء الاصطناعي JSON صالحاً.")
 
 
 def _decimal_value(value, default="0"):
@@ -365,47 +389,63 @@ def analyze_food_image(image_file):
         return {}, "NVIDIA_API_KEY غير موجود في ملف .env."
 
     endpoint = _env_value("NVIDIA_API_BASE_URL", "https://integrate.api.nvidia.com/v1/chat/completions")
-    model = _env_value("NVIDIA_VISION_MODEL", "meta/llama-3.2-11b-vision-instruct")
+    model = _env_value("NVIDIA_VISION_MODEL", "nvidia/llama-3.1-nemotron-nano-vl-8b-v1")
     image_bytes = image_file.read()
     image_file.seek(0)
     content_type = getattr(image_file, "content_type", None) or "image/jpeg"
     image_data = base64.b64encode(image_bytes).decode("ascii")
 
     payload = {
-        "model": model,
-        "messages": [
-            {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": FOOD_SCAN_PROMPT},
-                    {"type": "image_url", "image_url": {"url": f"data:{content_type};base64,{image_data}"}},
-                ],
-            }
-        ],
-        "temperature": 0.1,
-        "max_tokens": 700,
-    }
-    api_request = request.Request(
-        endpoint,
-        data=json.dumps(payload).encode("utf-8"),
-        method="POST",
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
-    )
-
-    try:
-        with request.urlopen(api_request, timeout=45) as response:
-            raw = response.read().decode("utf-8")
-    except error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="ignore")
-        return {}, f"فشل تحليل الصورة من NVIDIA: {exc.code} {detail[:180]}"
-    except error.URLError as exc:
-        return {}, f"تعذر الاتصال بخدمة التحليل: {exc.reason}"
-    except TimeoutError:
-        return {}, "انتهت مهلة الاتصال بخدمة التحليل."
+    "model": model,
+    "messages": [
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "text",
+                    "text": FOOD_SCAN_PROMPT
+                },
+                {
+                    "type": "image_url",
+                    "image_url": {
+                        "url": f"data:{content_type};base64,{image_data}"
+                    }
+                }
+            ]
+        }
+    ],
+    "max_tokens": 1024,
+    "temperature": 0.2,
+    "stream": False,
+}
+    request_payloads = [payload, {key: value for key, value in payload.items() if key != "response_format"}]
+    raw = None
+    for attempt, request_payload in enumerate(request_payloads):
+        api_request = request.Request(
+            endpoint,
+            data=json.dumps(request_payload).encode("utf-8"),
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+        )
+        try:
+            with request.urlopen(api_request, timeout=45) as response:
+                raw = response.read().decode("utf-8")
+            break
+        except error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="ignore")
+            if attempt == 0 and exc.code == 400 and "response_format" in detail.lower():
+                continue
+            if exc.code in {401, 403}:
+                return {}, "مفتاح NVIDIA مرفوض أو لا يملك صلاحية استخدام الخدمة. أنشئ مفتاح API جديداً من NVIDIA ثم حدّث NVIDIA_API_KEY في .env.local وأعد تشغيل الخادم."
+            return {}, f"فشل تحليل الصورة من NVIDIA: {exc.code} {detail[:180]}"
+        except error.URLError as exc:
+            return {}, f"تعذر الاتصال بخدمة التحليل: {exc.reason}"
+        except TimeoutError:
+            return {}, "انتهت مهلة الاتصال بخدمة التحليل."
 
     try:
         response_data = json.loads(raw)

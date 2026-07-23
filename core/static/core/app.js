@@ -458,7 +458,7 @@ const translations = {
   save_key: ["حفظ المفتاح", "Save key", "Enregistrer la cle"],
   analysis_not_configured: ["خدمة التحليل غير مهيأة بعد. تواصل مع مشرف الموقع لتفعيلها.", "Image analysis is not configured yet. Contact the site administrator to enable it.", "L'analyse d'images n'est pas encore configuree. Contactez l'administrateur."],
   capture_meal: ["تصوير الوجبة", "Capture meal", "Photographier le repas"],
-  ai_connected: ["AI متصل", "AI connected", "IA connectee"],
+  ai_connected: ["AI مهيأ", "AI configured", "IA configuree"],
   ai_disconnected: ["AI غير متصل", "AI disconnected", "IA deconnectee"],
   camera: ["كاميرا", "Camera", "Camera"],
   capture: ["التقاط", "Capture", "Capturer"],

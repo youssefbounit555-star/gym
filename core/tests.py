@@ -42,6 +42,7 @@ from .models import (
     WorkoutPlanEvent,
 )
 from .services import (
+    _extract_json_object,
     bmi_category,
     calculate_bmi,
     calculate_bmr,
@@ -77,6 +78,7 @@ class HealthCalculatorsTest(TestCase):
     def test_bmi(self):
         bmi = calculate_bmi(80, 175)
         self.assertAlmostEqual(bmi, 26.1, places=1)
+
 
     def test_bmi_category(self):
         self.assertEqual(bmi_category(17.5), "نحافة")
@@ -119,6 +121,18 @@ class HealthCalculatorsTest(TestCase):
         health = health_summary(self.profile)
         # BMR أنثى أقل من ذكر
         self.assertLess(health["bmr"], 1700)
+
+
+class FoodScanResponseParsingTest(TestCase):
+    def test_extracts_json_from_markdown_and_surrounding_text(self):
+        content = 'النتيجة:\n```json\n{"detected_foods":"Rice", "calories":200}\n```'
+
+        self.assertEqual(_extract_json_object(content)["detected_foods"], "Rice")
+
+    def test_extracts_json_from_structured_content(self):
+        content = [{"type": "text", "text": '{"detected_foods":"Eggs", "calories":140}'}]
+
+        self.assertEqual(_extract_json_object(content)["calories"], 140)
 
 
 class StreakTest(TestCase):
@@ -281,6 +295,13 @@ class ViewSmokeTest(TestCase):
     def test_home_anonymous(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
+
+    def test_google_login_is_available_from_auth_pages(self):
+        google_login_url = "/accounts/google/login/"
+        for path in ("/login/", "/signup/"):
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, f'href="{google_login_url}"')
 
     def test_calendar_loads(self):
         self.client.force_login(self.user)

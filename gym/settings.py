@@ -19,8 +19,8 @@ from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-def load_local_env():
-    env_file = BASE_DIR / '.env'
+def load_local_env(filename='.env', override=False):
+    env_file = BASE_DIR / filename
     if not env_file.exists():
         return
     for raw_line in env_file.read_text(encoding='utf-8').splitlines():
@@ -28,10 +28,16 @@ def load_local_env():
         if not line or line.startswith('#') or '=' not in line:
             continue
         key, value = line.split('=', 1)
-        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if override:
+            os.environ[key] = value
+        else:
+            os.environ.setdefault(key, value)
 
 
 load_local_env()
+load_local_env('.env.local', override=True)
 
 
 def env_bool(name, default=False):
